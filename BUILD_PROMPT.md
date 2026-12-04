@@ -41,4 +41,4 @@ Act as a Windows desktop engineer and product designer. Build **Productivity Sid
 
 ## Deliverables
 
-Deliver the complete source code, a self-contained Windows executable, and a README with setup commands, shortcuts, and the local history location. Put this prompt in `BUILD_PROMPT.md`. Push the source to `atharvasheersh/Productivity-SideBar` and set the GitHub description to a short summary that mentions the three highlights, global shortcut and local history. Keep personal notes and generated build files out of Git.
+Deliver the complete source code, a self-contained Windows executable, and a README with setup commands, shortcuts, and the local history location. Keep personal notes and generated build files out of Git.
