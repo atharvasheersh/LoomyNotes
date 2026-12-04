@@ -4,17 +4,17 @@ A Windows desktop dock for seven daily sticky notes. The three silver tiles are 
 
 ## Daily workflow
 
-1. Launch the app. The 68-unit glass rail sits at the right edge with curved caps, a reflective rim, and recessed grayscale tiles. Systems that support acrylic show the desktop softly blurred. Hover over a note icon, or use the wheel to step the bounce through the rail. A dot indicates a saved note, and a dim dot indicates a completed one.
-2. Click a rail icon to open its own compact editor. Save, cancel, or press **Esc** to close it. An existing note's editor can also mark it done or reopen it. Right-click a tile and choose **Rename note**, or focus it and press **F2**, to rename it directly.
+1. Launch the app. The 86-unit glass rail sits at the right edge with curved caps, a reflective rim, and recessed grayscale tiles. Systems that support acrylic show the desktop softly blurred. Hover over a note icon, or use the wheel to step the bounce through the rail. A dot indicates a saved note, and a dim dot indicates a completed one.
+2. Hover over a filled tile for a brief title preview. Click a rail icon to open its editor, then press **Enter** to save and close it. You can switch this off in Settings. **Shift + Enter** adds a line in Details, and **Ctrl + Enter** saves regardless of the setting. **Repeat Tomorrow** makes a one-day pending copy in either a High Priority or Normal slot.
 3. Click the note icon at the top only when you want the complete overview. From there, a regular note's card toggles its completion status and its pencil opens the editor.
 4. Press **Alt + Space** anywhere in Windows to toggle the sidebar. If another app has already registered it, the sidebar tries **Ctrl + Alt + L**. Open **?** at the bottom right for the active shortcut and a quick guide. **Esc** closes Help or the editor before hiding the sidebar. **Ctrl + Enter** saves an open editor.
-5. Use the bottom-right gear for **Settings**. Choose Modern or Classic, select a typeface and font size, change the spelling language, or turn spell check off. The avatar below the logo and the profile picture setting both open an image picker. Use **Open history** under Settings to browse past notes. The sidebar stays available in the system tray while hidden.
+5. Use the bottom-right gear for **Settings**. Choose Modern or Classic, select a typeface and font size, change the spelling language, or turn spell check off. Use **Open history** there to browse past notes. Click the avatar below the logo to open **Profile** and save a name and photo. The sidebar stays available in the system tray while hidden.
 
 ## Local storage
 
 Saved notes default to `%LOCALAPPDATA%\ProductivitySidebar\history\YYYY\MM\YYYY-MM-DD\notes.json`. Set **Save location** in Settings to choose another folder. Existing history is copied when you switch, with the source files retained. The app flags conflicting daily files so the original and destination records stay safe. Slots 1–3 are highlights and slots 4–7 are regular notes. Each occupied slot stores its title, details, and completion timestamp. Settings and the profile picture are also stored locally.
 
-The board switches to the new day using your Windows local date. Completed and unfinished notes stay with their original date. An untouched day creates no file. Deleting the last note removes that day's file and any resulting empty date, month or year folders.
+The board switches to the new day using your Windows local date. Each dated folder contains **Done** and **Pending** archive views alongside the daily snapshot. Repeat Tomorrow saves a separate, unfinished note on the next date. An untouched day creates no file. Deleting the last note removes that day's files and any resulting empty folders.
 
 ## Build and run
 

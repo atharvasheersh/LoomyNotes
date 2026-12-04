@@ -104,25 +104,27 @@
         </Style>
 
         <DataTemplate x:Key="RailSlotTemplate">
-            <Grid Height="46" Background="Transparent" MouseEnter="RailTileEntered" MouseLeave="RailTileLeft">
-                <Button x:Name="RailTile" Width="35" Height="35" Padding="0"
+            <Grid Height="56" Background="Transparent" MouseEnter="RailTileEntered" MouseLeave="RailTileLeft"
+                  ToolTip="{Binding TitlePreview}" ToolTipService.Placement="Left"
+                  ToolTipService.InitialShowDelay="180" ToolTipService.ShowDuration="1600">
+                <Button x:Name="RailTile" Width="43" Height="43" Padding="0"
                         Style="{StaticResource DockIconButton}" Background="{DynamicResource ActiveIconGlass}"
-                        ToolTip="{Binding Label}" automation:AutomationProperties.Name="{Binding RailActionLabel}"
+                        automation:AutomationProperties.Name="{Binding RailActionLabel}"
                         Click="ClickSlot" RenderTransformOrigin="0.5,0.5">
                     <Button.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Rename note…" InputGestureText="F2" Click="RenameFromMenu" />
                         </ContextMenu>
                     </Button.ContextMenu>
-                    <Path x:Name="RailGlyph" Width="16" Height="16" Stretch="Uniform" Data="{Binding RailMarker}" Stroke="{DynamicResource ActiveIconGlyph}"
-                          StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    <Path x:Name="RailGlyph" Width="20" Height="20" Stretch="Uniform" Data="{Binding RailMarker}" Stroke="{DynamicResource ActiveIconGlyph}"
+                          StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Path.Effect>
                             <DropShadowEffect Color="Black" Opacity="0.58" BlurRadius="2" ShadowDepth="0.8" Direction="270" />
                         </Path.Effect>
                     </Path>
                 </Button>
-                <Ellipse Width="3" Height="3" Fill="#D6FFFFFF" HorizontalAlignment="Center"
+                <Ellipse Width="4" Height="4" Fill="#D6FFFFFF" HorizontalAlignment="Center"
                          VerticalAlignment="Bottom" IsHitTestVisible="False" Visibility="{Binding StatusDotVisibility}"
                          Opacity="{Binding StatusDotOpacity}" />
             </Grid>
@@ -252,10 +254,10 @@
 
         <DataTemplate x:Key="SlotTemplate">
             <Grid Height="{DynamicResource SlotRowHeight}" Margin="4,3" RenderTransformOrigin="0.5,0.5"
-                  MouseEnter="TileEntered" MouseLeave="TileLeft">
+                  MouseEnter="TileEntered" MouseLeave="TileLeft" ToolTip="{Binding TitlePreview}"
+                  ToolTipService.InitialShowDelay="180" ToolTipService.ShowDuration="1600">
                 <Button Style="{StaticResource ActionButton}" Padding="0" Click="ClickSlot"
                         Background="{Binding Fill}" BorderBrush="{Binding Outline}"
-                        ToolTip="{Binding Label}"
                         automation:AutomationProperties.Name="{Binding ActionLabel}"
                         HorizontalContentAlignment="Stretch">
                     <Button.ContextMenu>
@@ -316,7 +318,7 @@
     </Window.Resources>
 
     <Grid>
-        <Border x:Name="DockSurface" CornerRadius="34" BorderThickness="1" Width="68" HorizontalAlignment="Right"
+        <Border x:Name="DockSurface" BorderThickness="1"
                 Background="{DynamicResource ActiveShell}" IsHitTestVisible="False">
             <Border.BorderBrush>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -327,37 +329,68 @@
             </Border.BorderBrush>
         </Border>
         <Grid Margin="10,17,10,16">
-            <StackPanel x:Name="Rail" HorizontalAlignment="Right" Width="45" Panel.ZIndex="1"
-                        PreviewMouseWheel="ScrollRail">
-                <Button Width="40" Height="40" Padding="0" Margin="0,2,0,8" Style="{StaticResource DockIconButton}"
-                        Click="RevealFromRail" ToolTip="Show notes" automation:AutomationProperties.Name="Show notes">
-                    <Image Width="36" Height="36" Source="{DynamicResource ActiveOverviewIcon}" />
-                </Button>
-                <Button x:Name="ProfileButton" Width="30" Height="30" Padding="0" Margin="0,0,0,8"
-                        Style="{StaticResource DockIconButton}" Click="ChooseProfileClick" ToolTip="Choose profile picture"
-                        automation:AutomationProperties.Name="Choose profile picture">
-                    <Grid Width="24" Height="24">
-                        <Path x:Name="ProfileGlyph" Width="14" Height="14" Stretch="Uniform" Stroke="#FFE9E9E9" StrokeThickness="1.4"
-                              Data="M 7,1 A 3,3 0 1 1 6.99,7 A 3,3 0 1 1 7,1 M 1,13 Q 2,8 7,8 Q 12,8 13,13" />
-                        <Ellipse x:Name="ProfilePhoto" Visibility="Collapsed" />
-                    </Grid>
-                </Button>
-                <ItemsControl x:Name="RailPriorities" ItemTemplate="{StaticResource RailSlotTemplate}" />
-                <Border Height="1" Width="26" Background="#6BB4B4B4" Margin="0,8" />
-                <ItemsControl x:Name="RailNotes" ItemTemplate="{StaticResource RailSlotTemplate}" />
-            </StackPanel>
-            <StackPanel Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Panel.ZIndex="2">
-                <Button x:Name="SettingsButton" Width="28" Height="28" Padding="0" Margin="0,0,0,6"
-                        Style="{StaticResource DockIconButton}" Click="SettingsClick" ToolTip="Settings"
-                        automation:AutomationProperties.Name="Settings">
-                    <Path Width="17" Height="17" Stretch="Uniform" Fill="#FFE9E9E9" Data="F0 M 10,1 L 14,1 L 14.6,4 L 16.5,5.1 L 19.4,4.1 L 21.5,7.7 L 19.1,9.9 L 19.1,12.1 L 21.5,14.3 L 19.4,17.9 L 16.5,16.9 L 14.6,18 L 14,21 L 10,21 L 9.4,18 L 7.5,16.9 L 4.6,17.9 L 2.5,14.3 L 4.9,12.1 L 4.9,9.9 L 2.5,7.7 L 4.6,4.1 L 7.5,5.1 L 9.4,4 Z M 12,7.6 A 3.4,3.4 0 1 0 12,14.4 A 3.4,3.4 0 1 0 12,7.6 Z" />
-                </Button>
-                <Button x:Name="RailHelpButton" Content="?" Width="28" Height="28" FontSize="15" FontWeight="SemiBold"
-                        Foreground="White" Padding="0" Style="{StaticResource DockIconButton}" Click="HelpClick" ToolTip="Help"
-                        automation:AutomationProperties.Name="Help" />
-            </StackPanel>
+            <Grid HorizontalAlignment="Right" Width="63" Panel.ZIndex="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <Button Width="43" Height="43" Padding="0" Margin="0,2,0,9" Style="{StaticResource DockIconButton}"
+                            Click="RevealFromRail" ToolTip="Show notes" automation:AutomationProperties.Name="Show notes">
+                        <Image Width="39" Height="39" Source="{DynamicResource ActiveOverviewIcon}" />
+                    </Button>
+                    <Button x:Name="ProfileButton" Width="48" Height="48" Padding="0" Margin="0,0,0,9"
+                            Background="{StaticResource IconGlass}" BorderBrush="{StaticResource IconRim}" Cursor="Hand"
+                            FocusVisualStyle="{x:Null}" Click="ProfileClick" ToolTip="Profile"
+                            ToolTipService.Placement="Left" automation:AutomationProperties.Name="Profile">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid>
+                                    <Ellipse x:Name="AvatarSurface" Fill="{TemplateBinding Background}"
+                                             Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1" />
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Ellipse x:Name="AvatarFocus" Stroke="{StaticResource FocusAccent}" StrokeThickness="1.5"
+                                             Visibility="Collapsed" IsHitTestVisible="False" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="AvatarFocus" Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="AvatarSurface" Property="Opacity" Value="0.75" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Grid Width="46" Height="46">
+                            <Path x:Name="ProfileGlyph" Width="20" Height="20" Stretch="Uniform" Stroke="#FFE9E9E9" StrokeThickness="1.6"
+                                  Data="M 7,1 A 3,3 0 1 1 6.99,7 A 3,3 0 1 1 7,1 M 1,13 Q 2,8 7,8 Q 12,8 13,13" />
+                            <Ellipse x:Name="ProfilePhoto" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+                <ScrollViewer x:Name="RailViewport" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                              Focusable="False" PanningMode="VerticalOnly">
+                    <StackPanel x:Name="Rail" PreviewMouseWheel="ScrollRail">
+                        <ItemsControl x:Name="RailPriorities" ItemTemplate="{StaticResource RailSlotTemplate}" />
+                        <Border Height="1" Width="32" Background="#6BB4B4B4" Margin="0,8" />
+                        <ItemsControl x:Name="RailNotes" ItemTemplate="{StaticResource RailSlotTemplate}" />
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Margin="0,5,0,0" HorizontalAlignment="Center">
+                <Button x:Name="SettingsButton" Width="43" Height="43" Padding="0" Margin="0,0,0,6"
+                            Style="{StaticResource DockIconButton}" Click="SettingsClick" ToolTip="Settings"
+                            automation:AutomationProperties.Name="Settings">
+                    <Path Width="22" Height="22" Stretch="Uniform" Fill="#FFE9E9E9" Data="F0 M 10,1 L 14,1 L 14.6,4 L 16.5,5.1 L 19.4,4.1 L 21.5,7.7 L 19.1,9.9 L 19.1,12.1 L 21.5,14.3 L 19.4,17.9 L 16.5,16.9 L 14.6,18 L 14,21 L 10,21 L 9.4,18 L 7.5,16.9 L 4.6,17.9 L 2.5,14.3 L 4.9,12.1 L 4.9,9.9 L 2.5,7.7 L 4.6,4.1 L 7.5,5.1 L 9.4,4 Z M 12,7.6 A 3.4,3.4 0 1 0 12,14.4 A 3.4,3.4 0 1 0 12,7.6 Z" />
+                    </Button>
+                <Button x:Name="RailHelpButton" Content="?" Width="43" Height="43" FontSize="21" FontWeight="SemiBold"
+                            Foreground="White" Padding="0" Style="{StaticResource DockIconButton}" Click="HelpClick" ToolTip="Help"
+                            automation:AutomationProperties.Name="Help" />
+                </StackPanel>
+            </Grid>
 
-            <Grid x:Name="DockContent" Visibility="Collapsed" Margin="0,0,65,0" TextElement.Foreground="#FF202020">
+            <Grid x:Name="DockContent" Visibility="Collapsed" Margin="0,0,83,0" TextElement.Foreground="#FF202020">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -439,7 +472,17 @@
                                 <Button x:Name="CompleteButton" Click="CompleteClick" Style="{StaticResource PanelButton}" Margin="0,0,6,5" />
                                 <Button x:Name="DeleteButton" Content="Delete" Click="DeleteClick"
                                         Style="{StaticResource PanelButton}" Margin="0,0,6,5" />
+                                <Button Content="Repeat Tomorrow" Click="RepeatTomorrowClick" Style="{StaticResource PanelButton}"
+                                        Margin="0,0,6,5" />
                             </WrapPanel>
+                            <StackPanel x:Name="TomorrowOptions" Visibility="Collapsed" Margin="0,9,0,0">
+                                <TextBlock Text="Tomorrow only" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <Button x:Name="TomorrowPriorityButton" Content="High Priority" Click="RepeatAsPriorityClick"
+                                            Style="{StaticResource PanelButton}" Margin="0,0,6,5" />
+                                    <Button Content="Normal" Click="RepeatAsNormalClick" Style="{StaticResource PanelButton}" Margin="0,0,6,5" />
+                                </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </ScrollViewer>
@@ -455,10 +498,10 @@
                             <TextBlock x:Name="HelpShortcut" Text="Press Alt + Space to show or hide the sidebar."
                                        Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
                             <TextBlock Text="Use your notes" FontWeight="SemiBold" Margin="0,12,0,3" />
-                            <TextBlock Text="Click a tile to open its note. The first three are High Priority. Save to keep your changes, or mark a saved note done from its editor."
+                            <TextBlock Text="Click a tile to open its note. The first three are High Priority. Enter saves and closes by default. Use Repeat Tomorrow to make a one-day copy."
                                        Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
                             <TextBlock Text="Find past notes" FontWeight="SemiBold" Margin="0,12,0,3" />
-                            <TextBlock Text="Each day starts with a fresh board. Open Settings, then History, to find saved notes on this PC."
+                            <TextBlock Text="Open Settings, then History. Each date separates finished notes into Done and unfinished notes into Pending."
                                        Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
                             <Button x:Name="HelpDoneButton" Content="Done" HorizontalAlignment="Left" Margin="0,14,0,0"
                                     Style="{StaticResource PanelButton}" Click="HelpClick" />
@@ -497,6 +540,10 @@
                                       Checked="PreferenceChanged" Unchecked="PreferenceChanged" />
                             <ComboBox x:Name="SpellLanguageChoice" DisplayMemberPath="Name" SelectedValuePath="Code"
                                       SelectionChanged="PreferenceChanged" automation:AutomationProperties.Name="Spelling language" />
+                            <CheckBox x:Name="EnterSavesChoice" Content="Enter saves and closes notes" Margin="0,11,0,0"
+                                      Checked="PreferenceChanged" Unchecked="PreferenceChanged" />
+                            <TextBlock Text="Shift + Enter adds a new line in Details." TextWrapping="Wrap"
+                                       FontSize="11" Foreground="{StaticResource MutedText}" Margin="0,3,0,0" />
 
                             <TextBlock Text="Save location" FontWeight="SemiBold" Margin="0,15,0,4" />
                             <TextBlock x:Name="SaveLocationText" Foreground="{StaticResource MutedText}" TextWrapping="Wrap"
@@ -509,15 +556,44 @@
                             <TextBlock Text="History" FontWeight="SemiBold" Margin="0,12,0,4" />
                             <Button Content="Open history" HorizontalAlignment="Left" Style="{StaticResource PanelButton}" Click="OpenHistoryClick" />
 
-                            <TextBlock Text="Profile picture" FontWeight="SemiBold" Margin="0,14,0,4" />
-                            <WrapPanel>
-                                <Button Content="Choose picture" Margin="0,0,6,4" Style="{StaticResource PanelButton}" Click="ChooseProfileClick" />
-                                <Button x:Name="RemoveProfileButton" Content="Remove" Margin="0,0,0,4" Style="{StaticResource PanelButton}" Click="RemoveProfileClick" />
-                            </WrapPanel>
                             <TextBlock x:Name="SettingsStatus" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
                                        automation:AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="SettingsDoneButton" Content="Done" HorizontalAlignment="Left" Margin="0,12,0,0"
                                     Style="{StaticResource PanelButton}" Click="SettingsClick" />
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+
+                <ScrollViewer Grid.Row="2" x:Name="ProfilePanel" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
+                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
+                            Background="{StaticResource DetailGlass}" BorderBrush="#B5FFFFFF">
+                        <StackPanel>
+                            <TextBlock Text="Profile" FontSize="19" FontWeight="SemiBold"
+                                       automation:AutomationProperties.HeadingLevel="Level1" />
+                            <Grid Width="68" Height="68" HorizontalAlignment="Center" Margin="0,13,0,8">
+                                <Ellipse Fill="{StaticResource IconGlass}" Stroke="{StaticResource IconRim}" StrokeThickness="1" />
+                                <Path x:Name="ProfilePreviewGlyph" Width="27" Height="27" Stretch="Uniform" Stroke="#FFE9E9E9"
+                                      StrokeThickness="1.75" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Data="M 7,1 A 3,3 0 1 1 6.99,7 A 3,3 0 1 1 7,1 M 1,13 Q 2,8 7,8 Q 12,8 13,13" />
+                                <Ellipse x:Name="ProfilePreviewPhoto" Margin="2" Visibility="Collapsed" />
+                            </Grid>
+                            <WrapPanel HorizontalAlignment="Center">
+                                <Button Content="Choose photo" Margin="0,0,5,3" Padding="8,5"
+                                        Style="{StaticResource PanelButton}" Click="ChooseProfileClick" />
+                                <Button x:Name="RemoveProfileButton" Content="Remove" Margin="0,0,0,3"
+                                        Padding="8,5" Style="{StaticResource PanelButton}" Click="RemoveProfileClick" />
+                            </WrapPanel>
+                            <Label Content="_Name" Target="{Binding ElementName=ProfileNameField}" Padding="0" Margin="0,11,0,5" />
+                            <TextBox x:Name="ProfileNameField" Style="{StaticResource EditorField}"
+                                     automation:AutomationProperties.AutomationId="ProfileName" />
+                            <TextBlock x:Name="ProfileStatus" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
+                                       automation:AutomationProperties.LiveSetting="Polite" />
+                            <WrapPanel Margin="0,13,0,0">
+                                <Button Content="_Save" Margin="0,0,6,4" Background="#FF303030" BorderBrush="#FF303030"
+                                        Style="{StaticResource ActionButton}" Click="SaveProfileClick" />
+                                <Button Content="Cancel" Margin="0,0,0,4" Style="{StaticResource PanelButton}" Click="CancelProfileClick" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </ScrollViewer>

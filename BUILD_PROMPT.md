@@ -4,7 +4,7 @@ Build a native Windows 10 and 11 app called **Productivity Sidebar**. It should 
 
 ## Desktop behavior
 
-- Build the app in C# with WPF on .NET 10. Use a borderless, always-on-top rail 68 logical pixels wide, docked flush to the **right edge of the monitor under the pointer** and spanning the full monitor height. Respect Windows display scaling and let the note list scroll on short displays.
+- Build the app in C# with WPF on .NET 10. Use a borderless, always-on-top rail 86 logical pixels wide, docked near the **right edge of the monitor under the pointer** and spanning most of the monitor height. Respect Windows display scaling and let the note list scroll on short displays.
 - Use **Alt + Space** to show or hide the sidebar from any app. This takes over the Windows window-menu shortcut while the sidebar runs. If another app already registered it, try **Ctrl + Alt + L**. Show the active shortcut in the footer. If both shortcuts are occupied, direct the user to the system tray.
 - Show the sidebar on launch. Hiding it should keep it running in the tray. Give the tray menu **Show sidebar**, **Open history**, and **Quit** actions. Launching the app again should bring the existing instance forward.
 - Pressing `Esc` should close the editor if it’s open and hide the sidebar otherwise.
@@ -24,11 +24,15 @@ Use [lumabar](https://github.com/Acadbek/lumabar) as a reference for the **glass
 
 - Use color-neutral glass with a light reflective edge, grayscale icons, and softly blurred backdrop color where Windows supports acrylic. Let the desktop show through. Curve the rail's top and bottom caps and leave a small screen-edge gap so both caps are visible. Give the tiles rounded corners and use a pale backing for text in the open editor and overview.
 - Distinguish the three high-priority notes through grouping and border emphasis. Keep the overview header to Today and the date, with History and the shortcut in the footer.
-- Keep the 68-unit rail at the right edge. Hovering or using the mouse wheel lifts and bounces the focused icon with a smaller bounce on its immediate neighbors. Open a single note on icon click and show the full overview only through its own button. Provide right-click and F2 renaming, and honor Windows animation preferences.
+- Keep the rail at the right edge and show a large, readable avatar below the logo. Hovering or using the mouse wheel lifts and bounces the focused icon with a smaller bounce on its immediate neighbors. Open a single note on icon click and show the full overview only through its own button. Provide right-click and F2 renaming, and honor Windows animation preferences.
 
 ## Daily reset and local history
 
-- Put **Settings** on the rail. Include the appearance picker (Modern by default, Classic available), six typefaces and font sizes, built-in spell checking with a language choice, and a profile picture picker. Put the avatar directly below the logo and above the three priority and four regular notes. On Modern, clicking an empty tile opens just its compact **Title** and **Details** editor alongside the rail.
+- Show filled-note titles briefly on hover. Enable **Enter saves and closes** by default, with a switch in Settings. Keep **Shift + Enter** for a new line in Details and **Ctrl + Enter** as an explicit save shortcut.
+- Give every note a **Repeat Tomorrow** action with **High Priority** and **Normal** choices. Save one pending copy on the next local date. A second request updates the same copy, and a full group leaves the existing notes intact.
+- Break each day's archive into **Done** and **Pending** status folders. Keep the dated snapshot so existing archives remain readable, and refresh both status folders when opening or moving history.
+
+- Put **Settings** on the rail. Include the appearance picker (Modern by default, Classic available), six typefaces and font sizes, and built-in spell checking with a language choice. Put the avatar below the logo and above the seven notes. It opens a local **Profile** page for a name and photo. On Modern, clicking an empty tile opens its compact **Title** and **Details** editor alongside the rail.
 - Put **Save location** and **Open history** in Settings. Copy daily records into a newly selected folder, retain the original history, and detect conflicts before changing the active folder.
 
 - Use the Windows **local calendar date**. At midnight, switch to a fresh seven-slot board. Apply the same logic when the app wakes from sleep or starts after several closed days. Keep both completed and unfinished notes under the day they were created. Close any unsaved draft when the day changes.

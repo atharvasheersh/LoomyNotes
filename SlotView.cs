@@ -35,6 +35,7 @@ internal sealed class SlotView(int index) : INotifyPropertyChanged
 
     public int Index { get; } = index;
     public string Label => _note?.Title ?? "Add Note";
+    public string? TitlePreview => _note?.Title;
     private string CompletionLabel => IsDone ? "Mark open" : "Complete";
     public string ActionLabel => _note is null ? $"Add {Name} {SlotNumber}"
         : $"{(IsHighlight ? "Open high-priority note" : CompletionLabel)}: {_note.Title}";

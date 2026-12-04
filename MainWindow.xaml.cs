@@ -32,10 +32,10 @@ public partial class MainWindow : Window
     private const uint VirtualKeyL = 0x4C;
     private const uint MoveFlags = 0x0014; // SWP_NOACTIVATE | SWP_NOZORDER
     private const uint MoveOnlyFlags = MoveFlags | 0x0001; // SWP_NOSIZE
-    private const int RailWidth = 68;
+    private const int RailWidth = 86;
     private const int ScreenInset = 7;
-    private const int HoverWidth = 277;
-    private const int ExpandedWidth = 411;
+    private const int HoverWidth = 295;
+    private const int ExpandedWidth = 429;
 
     private static readonly DependencyProperty DockWidthProperty = DependencyProperty.Register(
         "DockWidth", typeof(double), typeof(MainWindow), new PropertyMetadata((double)RailWidth,
@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     private readonly SlotView[] _slots;
     private NoteDay? _day;
     private int? _editingSlot;
+    private Guid _editorNoteId;
     private Button? _editorOpener;
     private HwndSource? _source;
     private DockGlass? _glass;
@@ -73,6 +74,7 @@ public partial class MainWindow : Window
         RailNotes.ItemsSource = Notes.ItemsSource;
         TitleField.MaxLength = NoteDay.MaxTitleLength;
         DetailsField.MaxLength = NoteDay.MaxDetailsLength;
+        ProfileNameField.MaxLength = SidebarPreferences.MaxProfileNameLength;
         _settingsStore = new PreferencesStore(_store.DataDirectory);
         InitializePreferences();
         IsVisibleChanged += (_, _) =>
@@ -96,6 +98,7 @@ public partial class MainWindow : Window
             _overviewOpen = false;
             _helpOpen = false;
             _settingsOpen = false;
+            _profileOpen = false;
             _pointerInside = false;
             UpdatePanelVisibility();
             PositionSidebar();
@@ -117,6 +120,14 @@ public partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(_store.HistoryDirectory);
+            try { _store.RebuildStatusFolders(); }
+            catch (Exception error) when (IsStorageError(error))
+            {
+                if (_settingsOpen)
+                    SetSettingsStatus("Some Done and Pending folders could not be refreshed.");
+                else
+                    SetStatus("Some Done and Pending folders could not be refreshed.");
+            }
             Process.Start(new ProcessStartInfo(_store.HistoryDirectory) { UseShellExecute = true });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
@@ -192,8 +203,8 @@ public partial class MainWindow : Window
     private void UpdateDockWidth(bool animate = true)
     {
         bool editing = _editingSlot.HasValue;
-        bool reveal = _overviewOpen || _helpOpen || editing || (IsClassic && _pointerInside);
-        bool wide = _settingsOpen || (!_helpOpen && editing && (!IsClassic || IsHighlightEditor));
+        bool reveal = _overviewOpen || _helpOpen || _profileOpen || editing || (IsClassic && _pointerInside);
+        bool wide = _settingsOpen || (!_helpOpen && !_profileOpen && editing && (!IsClassic || IsHighlightEditor));
         double target = wide ? ExpandedWidth : reveal ? HoverWidth : RailWidth;
         double current = (double)GetValue(DockWidthProperty);
         bool changed = !Equals(GetAnimationBaseValue(DockWidthProperty), target);
@@ -226,6 +237,8 @@ public partial class MainWindow : Window
         {
             if (_settingsOpen)
                 Dispatcher.InvokeAsync(FocusSettings, DispatcherPriority.Input);
+            else if (_profileOpen)
+                Dispatcher.InvokeAsync(FocusProfile, DispatcherPriority.Input);
             else if (_helpOpen)
                 Dispatcher.InvokeAsync(FocusHelp, DispatcherPriority.Input);
             else if (_editingSlot.HasValue)
@@ -368,6 +381,7 @@ public partial class MainWindow : Window
         if (GetRailTile(index) is { } tile)
         {
             MagnifyTile(tile);
+            tile.BringIntoView();
             if (IsActive)
                 tile.Focus();
             e.Handled = true;
@@ -390,6 +404,7 @@ public partial class MainWindow : Window
     {
         _helpOpen = false;
         _settingsOpen = false;
+        _profileOpen = false;
         _overviewOpen = !_overviewOpen;
         UpdatePanelVisibility();
         UpdateDockWidth(animate: false);
@@ -522,6 +537,7 @@ public partial class MainWindow : Window
     {
         _helpOpen = false;
         _settingsOpen = false;
+        _profileOpen = false;
         if (_editingSlot.HasValue)
         {
             UpdatePanelVisibility();
@@ -530,6 +546,7 @@ public partial class MainWindow : Window
         }
 
         _editingSlot = index;
+        _editorNoteId = note?.Id ?? Guid.NewGuid();
         _editorOpener = opener;
         EditorHeading.Text = note is null ? "Add Note" : "Edit Note";
         EditorPriority.Visibility = IsHighlightEditor ? Visibility.Visible : Visibility.Collapsed;
@@ -538,6 +555,7 @@ public partial class MainWindow : Window
         DeleteButton.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
         CompleteButton.Visibility = DeleteButton.Visibility;
         CompleteButton.Content = note?.CompletedAt is null ? "Mark done" : "Reopen";
+        TomorrowOptions.Visibility = Visibility.Collapsed;
         UpdatePanelVisibility();
         UpdateDockWidth();
         Editor.ScrollToTop();
@@ -548,7 +566,7 @@ public partial class MainWindow : Window
 
     private void FocusEditor()
     {
-        if (_editingSlot.HasValue && !_helpOpen && !_settingsOpen)
+        if (_editingSlot.HasValue && !_helpOpen && !_settingsOpen && !_profileOpen)
         {
             TitleField.Focus();
             TitleField.SelectAll();
@@ -570,26 +588,91 @@ public partial class MainWindow : Window
         _editorOpener = null;
     }
 
-    private void SaveEditor(bool toggleCompletion = false)
+    private (NoteDay Day, int Slot, StickyNote Note)? ReadEditor()
     {
         if (_editingSlot is not int slot || _day is not { } day || !RefreshDate() || _editingSlot is null)
-            return;
+            return null;
 
         string title = string.Join(' ', TitleField.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
         if (title.Length == 0)
         {
             SetStatus("Enter a title to save this note.");
             TitleField.Focus();
+            return null;
+        }
+
+        var existing = day.Slots[slot];
+        var note = new StickyNote(title, DetailsField.Text.Trim(), existing?.CompletedAt, _editorNoteId, existing?.RepeatedFrom);
+        return (day, slot, note);
+    }
+
+    private void SaveEditor(bool toggleCompletion = false)
+    {
+        if (ReadEditor() is not { } draft)
+            return;
+
+        var (day, slot, note) = draft;
+        if (toggleCompletion)
+            note = note with { CompletedAt = note.CompletedAt is null ? DateTimeOffset.Now : null };
+
+        if (PutNote(slot, note, day.Date))
+            CloseEditor();
+    }
+
+    private void RepeatTomorrowClick(object sender, RoutedEventArgs e)
+    {
+        if (TomorrowOptions.IsVisible)
+        {
+            TomorrowOptions.Visibility = Visibility.Collapsed;
             return;
         }
 
-        DateTimeOffset? completedAt = day.Slots[slot]?.CompletedAt;
-        if (toggleCompletion)
-            completedAt = completedAt is null ? DateTimeOffset.Now : null;
+        TomorrowOptions.Visibility = Visibility.Visible;
+        TomorrowPriorityButton.BringIntoView();
+        TomorrowPriorityButton.Focus();
+    }
 
-        var note = new StickyNote(title, DetailsField.Text.Trim(), completedAt);
-        if (PutNote(slot, note, day.Date))
-            CloseEditor();
+    private void RepeatAsPriorityClick(object sender, RoutedEventArgs e) => SaveRepeat(highPriority: true);
+    private void RepeatAsNormalClick(object sender, RoutedEventArgs e) => SaveRepeat(highPriority: false);
+
+    private void SaveRepeat(bool highPriority)
+    {
+        if (ReadEditor() is not { } draft)
+            return;
+
+        var (day, slot, note) = draft;
+        string group = highPriority ? "High Priority" : "Normal";
+        NoteDay? tomorrow;
+        try
+        {
+            tomorrow = _store.Load(day.Date.AddDays(1)).WithRepeat(note, highPriority);
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            SetStatus("Tomorrow's notes could not be read. Check the save folder and try again.");
+            return;
+        }
+
+        if (tomorrow is null)
+        {
+            SetStatus($"Tomorrow's {group} slots are full. Choose the other group or edit the note later.");
+            return;
+        }
+
+        if (!PutNote(slot, note, day.Date))
+            return;
+
+        DeleteButton.Visibility = CompleteButton.Visibility = Visibility.Visible;
+        try
+        {
+            _store.Save(tomorrow);
+            TomorrowOptions.Visibility = Visibility.Collapsed;
+            SetStatus($"Saved for today and repeated tomorrow as {group}.");
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            SetStatus("Saved for today. The repeat could not be saved. Check the save folder and try again.");
+        }
     }
 
     private void DeleteClick(object sender, RoutedEventArgs e)
@@ -612,6 +695,7 @@ public partial class MainWindow : Window
         _overviewOpen = false;
         _helpOpen = false;
         _settingsOpen = false;
+        _profileOpen = false;
         _pointerInside = false;
         UpdatePanelVisibility();
         ResetBounce();
@@ -634,6 +718,7 @@ public partial class MainWindow : Window
 
         _helpOpen = true;
         _settingsOpen = false;
+        _profileOpen = false;
         UpdatePanelVisibility();
         UpdateDockWidth();
         HelpPanel.ScrollToTop();
@@ -662,11 +747,12 @@ public partial class MainWindow : Window
     private void UpdatePanelVisibility()
     {
         bool editing = _editingSlot.HasValue;
-        bool showNotes = !_helpOpen && !_settingsOpen;
+        bool showNotes = !_helpOpen && !_settingsOpen && !_profileOpen;
         Board.Visibility = showNotes && !editing ? Visibility.Visible : Visibility.Collapsed;
         Editor.Visibility = showNotes && editing ? Visibility.Visible : Visibility.Collapsed;
         HelpPanel.Visibility = _helpOpen ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = _settingsOpen ? Visibility.Visible : Visibility.Collapsed;
+        ProfilePanel.Visibility = _profileOpen ? Visibility.Visible : Visibility.Collapsed;
         var showHeader = showNotes && (!editing || IsClassic) ? Visibility.Visible : Visibility.Collapsed;
         OverviewHeader.Visibility = OverviewHeaderBackground.Visibility = showHeader;
         UpdateStatusVisibility();
@@ -683,6 +769,8 @@ public partial class MainWindow : Window
         {
             if (_settingsOpen)
                 CloseSettings();
+            else if (_profileOpen)
+                CloseProfile();
             else if (_helpOpen)
                 CloseHelp();
             else if (_editingSlot.HasValue)
@@ -696,9 +784,27 @@ public partial class MainWindow : Window
                 HideSidebar();
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && _editingSlot.HasValue && !_helpOpen && !_settingsOpen)
+        else if (e.Key == Key.Enter && _profileOpen && ProfileNameField.IsFocused && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            SaveProfile();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && _editingSlot.HasValue && !_helpOpen && !_settingsOpen && !_profileOpen &&
+                 (Keyboard.Modifiers == ModifierKeys.Control ||
+                  Keyboard.Modifiers == ModifierKeys.None && _preferences.EnterSaves && (TitleField.IsFocused || DetailsField.IsFocused)))
         {
             SaveEditor();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Shift && DetailsField.IsFocused)
+        {
+            int start = DetailsField.SelectionStart;
+            string lineBreak = Environment.NewLine;
+            if (DetailsField.Text.Length - DetailsField.SelectionLength <= DetailsField.MaxLength - lineBreak.Length)
+            {
+                DetailsField.SelectedText = lineBreak;
+                DetailsField.Select(start + lineBreak.Length, 0);
+            }
             e.Handled = true;
         }
     }
@@ -710,7 +816,8 @@ public partial class MainWindow : Window
     }
 
     private void UpdateStatusVisibility() =>
-        StatusBanner.Visibility = !_helpOpen && !_settingsOpen && StatusText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StatusBanner.Visibility = !_helpOpen && !_settingsOpen && !_profileOpen && StatusText.Text.Length > 0
+            ? Visibility.Visible : Visibility.Collapsed;
 
     private static bool IsStorageError(Exception error) =>
         error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException;

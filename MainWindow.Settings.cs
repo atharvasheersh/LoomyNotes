@@ -3,9 +3,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 namespace ProductivitySidebar;
@@ -48,6 +45,7 @@ public partial class MainWindow
             TypefaceChoiceBox.SelectedValue = _preferences.Typeface;
             FontSizeChoice.SelectedItem = _preferences.FontSize;
             SpellCheckChoice.IsChecked = _preferences.SpellCheck;
+            EnterSavesChoice.IsChecked = _preferences.EnterSaves;
             SpellLanguageChoice.SelectedValue = _preferences.SpellLanguage;
             SpellLanguageChoice.IsEnabled = _preferences.SpellCheck;
             SaveLocationText.Text = _store.HistoryDirectory;
@@ -87,13 +85,13 @@ public partial class MainWindow
         {
             _settingsStore.Save(value);
             _preferences = value;
-            SetSettingsStatus(null);
+            SetPreferenceStatus(null);
             ApplyPreferences();
             return true;
         }
         catch (Exception error) when (IsStorageError(error))
         {
-            SetSettingsStatus("Settings could not be saved. Your previous preferences are still in use.");
+            SetPreferenceStatus("Changes could not be saved. Your previous preferences are still in use.");
             ApplyPreferences();
             return false;
         }
@@ -110,7 +108,8 @@ public partial class MainWindow
         var next = _preferences with
         {
             Appearance = appearance, Typeface = typeface, FontSize = size,
-            SpellCheck = SpellCheckChoice.IsChecked == true, SpellLanguage = language
+            SpellCheck = SpellCheckChoice.IsChecked == true, SpellLanguage = language,
+            EnterSaves = EnterSavesChoice.IsChecked == true
         };
         if (next == _preferences || !SavePreferences(next))
             return;
@@ -134,6 +133,7 @@ public partial class MainWindow
     {
         ShowSidebar();
         _helpOpen = false;
+        _profileOpen = false;
         _settingsOpen = true;
         UpdatePanelVisibility();
         UpdateDockWidth();
@@ -208,75 +208,12 @@ public partial class MainWindow
         }
     }
 
-    private void ChooseProfileClick(object sender, RoutedEventArgs e)
+    private void SetPreferenceStatus(string? text)
     {
-        var picker = new OpenFileDialog
-        {
-            Title = "Choose a profile picture",
-            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files|*.*"
-        };
-        if (picker.ShowDialog(this) != true)
-            return;
-
-        try
-        {
-            using var input = File.OpenRead(picker.FileName);
-            if (!SaveProfilePicture(input) && !_settingsOpen)
-                OpenSettings();
-        }
-        catch (Exception error) when (IsStorageError(error) || error is ArgumentException or FormatException or NotSupportedException)
-        {
-            if (!_settingsOpen)
-                OpenSettings();
-            SetSettingsStatus("Could not open that picture. Choose another image file.");
-        }
-    }
-
-    private void RemoveProfileClick(object sender, RoutedEventArgs e) =>
-        SavePreferences(_preferences with { ProfilePicture = null });
-
-    private bool SaveProfilePicture(Stream input) =>
-        SavePreferences(_preferences with { ProfilePicture = EncodeProfilePicture(input) });
-
-    private static string EncodeProfilePicture(Stream input)
-    {
-        var frame = BitmapDecoder.Create(input, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
-        bool isWide = frame.PixelWidth >= frame.PixelHeight;
-        input.Position = 0;
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.StreamSource = input;
-        if (isWide)
-            image.DecodePixelWidth = Math.Min(256, frame.PixelWidth);
+        if (_profileOpen)
+            SetProfileStatus(text);
         else
-            image.DecodePixelHeight = Math.Min(256, frame.PixelHeight);
-        image.EndInit();
-
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        using var output = new MemoryStream();
-        encoder.Save(output);
-        return Convert.ToBase64String(output.ToArray());
-    }
-
-    private void RenderProfilePicture()
-    {
-        ProfilePhoto.Fill = null;
-        if (_preferences.ProfilePicture is { Length: > 0 and <= 1500000 } encoded)
-        {
-            try
-            {
-                using var input = new MemoryStream(Convert.FromBase64String(encoded));
-                var image = BitmapFrame.Create(input, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                ProfilePhoto.Fill = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
-            }
-            catch (Exception error) when (error is FormatException or IOException or NotSupportedException or ArgumentException) { }
-        }
-
-        ProfilePhoto.Visibility = ProfilePhoto.Fill is null ? Visibility.Collapsed : Visibility.Visible;
-        ProfileGlyph.Visibility = ProfilePhoto.Fill is null ? Visibility.Visible : Visibility.Collapsed;
-        RemoveProfileButton.IsEnabled = _preferences.ProfilePicture is not null;
+            SetSettingsStatus(text);
     }
 
     private void SetSettingsStatus(string? text)

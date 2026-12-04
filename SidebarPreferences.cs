@@ -13,7 +13,12 @@ internal sealed record SidebarPreferences(
     int FontSize = 14,
     bool SpellCheck = true,
     string SpellLanguage = "en-US",
-    string? ProfilePicture = null);
+    string? ProfilePicture = null,
+    bool EnterSaves = true,
+    string ProfileName = "")
+{
+    public const int MaxProfileNameLength = 64;
+}
 
 internal sealed record TypefaceChoice(string Name, string Family);
 internal sealed record LanguageChoice(string Name, string Code);
@@ -46,13 +51,15 @@ internal sealed class PreferencesStore(string dataDirectory)
         {
             using var input = File.OpenRead(_file);
             var saved = JsonSerializer.Deserialize<SidebarPreferences>(input, JsonOptions) ?? new();
+            string profileName = saved.ProfileName?.ReplaceLineEndings(" ").Trim() ?? "";
             return saved with
             {
                 Appearance = saved.Appearance == "Classic" ? "Classic" : "Modern",
                 SaveFolder = saved.SaveFolder is { } folder && Path.IsPathFullyQualified(folder) ? folder : null,
                 Typeface = Typefaces.Any(choice => choice.Name == saved.Typeface) ? saved.Typeface : "Sans serif",
                 FontSize = Sizes.Contains(saved.FontSize) ? saved.FontSize : 14,
-                SpellLanguage = Languages.Any(choice => choice.Code == saved.SpellLanguage) ? saved.SpellLanguage : "en-US"
+                SpellLanguage = Languages.Any(choice => choice.Code == saved.SpellLanguage) ? saved.SpellLanguage : "en-US",
+                ProfileName = profileName[..Math.Min(profileName.Length, SidebarPreferences.MaxProfileNameLength)]
             };
         }
         catch (FileNotFoundException) { return new(); }
