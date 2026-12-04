@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -32,6 +33,7 @@ public partial class MainWindow : Window
     private const uint MoveFlags = 0x0014; // SWP_NOACTIVATE | SWP_NOZORDER
     private const uint MoveOnlyFlags = MoveFlags | 0x0001; // SWP_NOSIZE
     private const int RailWidth = 68;
+    private const int ScreenInset = 7;
     private const int HoverWidth = 277;
     private const int ExpandedWidth = 411;
 
@@ -47,13 +49,16 @@ public partial class MainWindow : Window
     private int? _editingSlot;
     private Button? _editorOpener;
     private HwndSource? _source;
+    private DockGlass? _glass;
     private bool _hotKeyRegistered;
+    private System.Drawing.Rectangle _monitorBounds;
     private System.Drawing.Rectangle _dockBounds;
     private double _dockScale;
+    private bool _overviewOpen;
+    private bool _helpOpen;
     private bool _pointerInside;
-    private bool _keyboardReveal;
-    private bool _renameMenuOpen;
     private FrameworkElement? _magnifiedTile;
+    private readonly List<FrameworkElement> _bouncingTiles = [];
     private bool IsHighlightEditor => _editingSlot is int slot && slot < NoteDay.HighlightCount;
 
     internal MainWindow(NoteStore store, Func<DateOnly>? today = null)
@@ -68,6 +73,15 @@ public partial class MainWindow : Window
         RailNotes.ItemsSource = Notes.ItemsSource;
         TitleField.MaxLength = NoteDay.MaxTitleLength;
         DetailsField.MaxLength = NoteDay.MaxDetailsLength;
+        _settingsStore = new PreferencesStore(_store.DataDirectory);
+        InitializePreferences();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+                ApplyDockWidth((double)GetValue(DockWidthProperty));
+            else
+                _glass?.Hide();
+        };
 
         _dateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _dateTimer.Tick += (_, _) => RefreshDate();
@@ -79,8 +93,11 @@ public partial class MainWindow : Window
         RefreshDate();
         if (!IsVisible)
         {
+            _overviewOpen = false;
+            _helpOpen = false;
+            _settingsOpen = false;
             _pointerInside = false;
-            _keyboardReveal = false;
+            UpdatePanelVisibility();
             PositionSidebar();
             Show();
         }
@@ -105,7 +122,10 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
             ShowSidebar();
-            SetStatus("The history folder could not be opened.");
+            if (_settingsOpen)
+                SetSettingsStatus("The history folder could not be opened.");
+            else
+                SetStatus("The history folder could not be opened.");
         }
     }
 
@@ -114,17 +134,21 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _source.AddHook(HandleWindowMessage);
+        _glass = DockGlass.TryCreate();
         _hotKeyRegistered = RegisterHotKey(_source.Handle, HotKeyId, ModAlt | ModNoRepeat, VirtualKeySpace);
         if (!_hotKeyRegistered)
         {
             _hotKeyRegistered = RegisterHotKey(_source.Handle, HotKeyId, ModControl | ModAlt | ModNoRepeat, VirtualKeyL);
-            ShortcutText.Text = _hotKeyRegistered ? "Ctrl + Alt + L" : "Open from tray";
+            HelpShortcut.Text = _hotKeyRegistered
+                ? "Press Ctrl + Alt + L to show or hide the sidebar."
+                : "Open the sidebar from the Windows system tray. Press Esc to hide it.";
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _dateTimer.Stop();
+        _glass?.Dispose();
         if (_hotKeyRegistered && _source is not null && !_source.IsDisposed)
             UnregisterHotKey(_source.Handle, HotKeyId);
         base.OnClosed(e);
@@ -146,19 +170,31 @@ public partial class MainWindow : Window
 
     private void PositionSidebar()
     {
-        _dockBounds = Forms.Screen.FromPoint(Forms.Cursor.Position).Bounds;
+        _monitorBounds = Forms.Screen.FromPoint(Forms.Cursor.Position).Bounds;
         IntPtr window = new WindowInteropHelper(this).EnsureHandle();
-        SetWindowPos(window, IntPtr.Zero, _dockBounds.Left, _dockBounds.Top, 0, 0, MoveOnlyFlags);
+        SetWindowPos(window, IntPtr.Zero, _monitorBounds.Left, _monitorBounds.Top, 0, 0, MoveOnlyFlags);
         _dockScale = Math.Max(96u, GetDpiForWindow(window)) / 96.0;
+        UpdateDockBounds();
+        UpdateDockWidth(animate: false);
+    }
+
+    private void UpdateDockBounds()
+    {
+        if (_dockScale == 0)
+            return;
+
+        int inset = IsClassic ? 0 : (int)Math.Round(ScreenInset * _dockScale);
+        _dockBounds = System.Drawing.Rectangle.Inflate(_monitorBounds, -inset, -inset);
         Height = _dockBounds.Height / _dockScale;
         Resources["SlotRowHeight"] = Math.Clamp((Height - 240) / NoteDay.SlotCount, 41, 54);
-        UpdateDockWidth(animate: false);
     }
 
     private void UpdateDockWidth(bool animate = true)
     {
-        bool reveal = _pointerInside || _keyboardReveal || _renameMenuOpen || _editingSlot.HasValue;
-        double target = IsHighlightEditor ? ExpandedWidth : reveal ? HoverWidth : RailWidth;
+        bool editing = _editingSlot.HasValue;
+        bool reveal = _overviewOpen || _helpOpen || editing || (IsClassic && _pointerInside);
+        bool wide = _settingsOpen || (!_helpOpen && editing && (!IsClassic || IsHighlightEditor));
+        double target = wide ? ExpandedWidth : reveal ? HoverWidth : RailWidth;
         double current = (double)GetValue(DockWidthProperty);
         bool changed = !Equals(GetAnimationBaseValue(DockWidthProperty), target);
         if (animate && changed && IsVisible && SystemParameters.ClientAreaAnimation && Math.Abs(current - target) > 1)
@@ -183,26 +219,56 @@ public partial class MainWindow : Window
         if (!IsInitialized || _source is null || _dockScale == 0)
             return;
 
-        bool showBoard = logicalWidth >= HoverWidth - 24;
-        DockContent.Visibility = showBoard ? Visibility.Visible : Visibility.Collapsed;
+        bool showPanel = logicalWidth >= HoverWidth - 24;
+        bool becomingVisible = showPanel && DockContent.Visibility != Visibility.Visible;
+        DockContent.Visibility = showPanel ? Visibility.Visible : Visibility.Collapsed;
+        if (becomingVisible)
+        {
+            if (_settingsOpen)
+                Dispatcher.InvokeAsync(FocusSettings, DispatcherPriority.Input);
+            else if (_helpOpen)
+                Dispatcher.InvokeAsync(FocusHelp, DispatcherPriority.Input);
+            else if (_editingSlot.HasValue)
+                Dispatcher.InvokeAsync(FocusEditor, DispatcherPriority.Input);
+        }
         int width = Math.Min((int)Math.Round(logicalWidth * _dockScale), _dockBounds.Width);
         Width = width / _dockScale;
-        SetWindowPos(_source.Handle, IntPtr.Zero, _dockBounds.Right - width, _dockBounds.Top,
-            width, _dockBounds.Height, MoveFlags);
+        int left = _dockBounds.Right - width;
+        SetWindowPos(_source.Handle, IntPtr.Zero, left, _dockBounds.Top, width, _dockBounds.Height, MoveFlags);
+        if (IsClassic)
+        {
+            _glass?.Hide();
+        }
+        else if (IsVisible)
+        {
+            int rail = Math.Min(width, (int)Math.Round(RailWidth * _dockScale));
+            _glass?.PlaceBehind(_source.Handle, _dockBounds.Right - rail, _dockBounds.Top, rail, _dockBounds.Height,
+                (int)Math.Round(DockSurface.CornerRadius.TopLeft * 2 * _dockScale));
+        }
     }
 
     private void PointerEntered(object sender, MouseEventArgs e)
     {
         _pointerInside = true;
-        UpdateDockWidth();
+        if (IsClassic)
+            UpdateDockWidth();
     }
 
     private void PointerLeft(object sender, MouseEventArgs e)
     {
         _pointerInside = false;
-        if (_magnifiedTile is { } tile)
-            SetTileScale(tile, 1);
-        UpdateDockWidth();
+        ResetBounce();
+        if (IsClassic)
+            UpdateDockWidth();
+    }
+
+    private void RailTileEntered(object sender, MouseEventArgs e) =>
+        MagnifyTile((Button)((Grid)sender).Children[0]);
+
+    private void RailTileLeft(object sender, MouseEventArgs e)
+    {
+        if (ReferenceEquals(((Grid)sender).Children[0], _magnifiedTile))
+            ResetBounce();
     }
 
     private void TileEntered(object sender, MouseEventArgs e) => MagnifyTile((FrameworkElement)sender);
@@ -210,40 +276,86 @@ public partial class MainWindow : Window
     private void TileLeft(object sender, MouseEventArgs e)
     {
         if (ReferenceEquals(sender, _magnifiedTile))
-            SetTileScale(_magnifiedTile, 1);
+            ResetBounce();
     }
 
     private void MagnifyTile(FrameworkElement tile)
     {
-        if (_magnifiedTile is { } previous && !ReferenceEquals(tile, previous))
-            SetTileScale(previous, 1, animate: false);
+        if (ReferenceEquals(tile, _magnifiedTile))
+            return;
 
+        ResetBounce();
         _magnifiedTile = tile;
-        SetTileScale(tile, tile is Button ? 1.22 : 1.04);
+        if (tile is Button && tile.DataContext is SlotView slot)
+        {
+            foreach (int distance in new[] { -1, 1 })
+            {
+                if (GetRailTile(slot.Index + distance) is { } neighbor)
+                    Bounce(neighbor, 1.08, -2, distance * 2);
+            }
+
+            Bounce(tile, 1.22, -5, -3);
+        }
+        else
+        {
+            Bounce(tile, 1.035, 0, 0);
+        }
     }
 
-    private static void SetTileScale(FrameworkElement tile, double scale, bool animate = true)
+    private void Bounce(FrameworkElement tile, double scale, double x, double y)
     {
-        if (tile.RenderTransform is not ScaleTransform transform)
+        _bouncingTiles.Add(tile);
+        SetTileMotion(tile, scale, x, y, bounce: true);
+    }
+
+    private void ResetBounce()
+    {
+        foreach (var tile in _bouncingTiles)
+            SetTileMotion(tile, 1, 0, 0, bounce: false);
+
+        _bouncingTiles.Clear();
+        _magnifiedTile = null;
+    }
+
+    private static void SetTileMotion(FrameworkElement tile, double size, double x, double y, bool bounce)
+    {
+        if (tile.RenderTransform is not TransformGroup motion)
         {
-            transform = new ScaleTransform();
-            tile.RenderTransform = transform;
+            motion = new TransformGroup { Children = { new ScaleTransform(), new TranslateTransform() } };
+            tile.RenderTransform = motion;
         }
 
-        if (!animate || !SystemParameters.ClientAreaAnimation)
+        var scale = (ScaleTransform)motion.Children[0];
+        var offset = (TranslateTransform)motion.Children[1];
+        AnimateComponent(scale, ScaleTransform.ScaleXProperty, size, 1, bounce);
+        AnimateComponent(scale, ScaleTransform.ScaleYProperty, size, 1, bounce);
+        AnimateComponent(offset, TranslateTransform.XProperty, x, 0, bounce);
+        AnimateComponent(offset, TranslateTransform.YProperty, y, 0, bounce);
+    }
+
+    private static void AnimateComponent(Animatable element, DependencyProperty property, double target, double neutral, bool bounce)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
         {
-            transform.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            transform.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            transform.ScaleX = transform.ScaleY = scale;
+            element.SetValue(property, target);
             return;
         }
 
-        var transition = new DoubleAnimation(scale, TimeSpan.FromMilliseconds(140))
+        double from = (double)element.GetValue(property);
+        var transition = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        transition.KeyFrames.Add(new LinearDoubleKeyFrame(from, TimeSpan.Zero));
+        if (bounce && target != neutral)
         {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        };
-        transform.BeginAnimation(ScaleTransform.ScaleXProperty, transition);
-        transform.BeginAnimation(ScaleTransform.ScaleYProperty, transition);
+            double distance = target - neutral;
+            transition.KeyFrames.Add(new EasingDoubleKeyFrame(target + distance * 0.46, TimeSpan.FromMilliseconds(110),
+                new QuadraticEase { EasingMode = EasingMode.EaseOut }));
+            transition.KeyFrames.Add(new EasingDoubleKeyFrame(target - distance * 0.14, TimeSpan.FromMilliseconds(225),
+                new QuadraticEase { EasingMode = EasingMode.EaseInOut }));
+        }
+        transition.KeyFrames.Add(new EasingDoubleKeyFrame(target, TimeSpan.FromMilliseconds(bounce ? 320 : 160),
+            new QuadraticEase { EasingMode = EasingMode.EaseOut }));
+        element.BeginAnimation(property, transition);
+        element.SetValue(property, target);
     }
 
     private void ScrollRail(object sender, MouseWheelEventArgs e)
@@ -253,10 +365,7 @@ public partial class MainWindow : Window
 
         int index = (_magnifiedTile?.DataContext as SlotView)?.Index ?? (e.Delta < 0 ? -1 : _slots.Length);
         index = Math.Clamp(index + (e.Delta < 0 ? 1 : -1), 0, _slots.Length - 1);
-        var host = index < NoteDay.HighlightCount ? RailPriorities : RailNotes;
-        int hostIndex = index < NoteDay.HighlightCount ? index : index - NoteDay.HighlightCount;
-        if (host.ItemContainerGenerator.ContainerFromIndex(hostIndex) is ContentPresenter presenter &&
-            host.ItemTemplate.FindName("RailTile", presenter) is Button tile)
+        if (GetRailTile(index) is { } tile)
         {
             MagnifyTile(tile);
             if (IsActive)
@@ -265,17 +374,27 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RevealFromRail(object sender, RoutedEventArgs e)
+    private Button? GetRailTile(int index)
     {
-        _keyboardReveal = true;
-        UpdateDockWidth(animate: false);
-        DockContent.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        if (index < 0 || index >= _slots.Length)
+            return null;
+
+        var host = index < NoteDay.HighlightCount ? RailPriorities : RailNotes;
+        int hostIndex = index < NoteDay.HighlightCount ? index : index - NoteDay.HighlightCount;
+        return host.ItemContainerGenerator.ContainerFromIndex(hostIndex) is ContentPresenter presenter
+            ? host.ItemTemplate.FindName("RailTile", presenter) as Button
+            : null;
     }
 
-    private void ReleaseKeyboardReveal(object sender, EventArgs e)
+    private void RevealFromRail(object sender, RoutedEventArgs e)
     {
-        _keyboardReveal = false;
-        UpdateDockWidth();
+        _helpOpen = false;
+        _settingsOpen = false;
+        _overviewOpen = !_overviewOpen;
+        UpdatePanelVisibility();
+        UpdateDockWidth(animate: false);
+        if (_overviewOpen)
+            DockContent.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 
     private bool RefreshDate()
@@ -353,7 +472,7 @@ public partial class MainWindow : Window
 
         var button = (Button)sender;
         var slot = (SlotView)button.DataContext;
-        if (!slot.IsHighlight && day.Slots[slot.Index] is { } note)
+        if (!ReferenceEquals(button, GetRailTile(slot.Index)) && !slot.IsHighlight && day.Slots[slot.Index] is { } note)
             ToggleNote(day, slot.Index, note);
         else
             OpenEditor(button, slot.Index, day.Slots[slot.Index]);
@@ -385,18 +504,6 @@ public partial class MainWindow : Window
             RenameNote(button);
     }
 
-    private void RenameMenuOpened(object sender, RoutedEventArgs e)
-    {
-        _renameMenuOpen = true;
-        UpdateDockWidth();
-    }
-
-    private void RenameMenuClosed(object sender, RoutedEventArgs e)
-    {
-        _renameMenuOpen = false;
-        UpdateDockWidth();
-    }
-
     private void RenameNote(Button button)
     {
         if (button.DataContext is not SlotView slot || _editingSlot.HasValue)
@@ -413,6 +520,15 @@ public partial class MainWindow : Window
 
     private void OpenEditor(Button opener, int index, StickyNote? note)
     {
+        _helpOpen = false;
+        _settingsOpen = false;
+        if (_editingSlot.HasValue)
+        {
+            UpdatePanelVisibility();
+            SetStatus("Save or cancel the open note first.");
+            return;
+        }
+
         _editingSlot = index;
         _editorOpener = opener;
         EditorHeading.Text = note is null ? "Add Note" : "Edit Note";
@@ -420,13 +536,23 @@ public partial class MainWindow : Window
         TitleField.Text = note?.Title ?? "";
         DetailsField.Text = note?.Details ?? "";
         DeleteButton.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
-        Board.Visibility = Visibility.Collapsed;
-        Editor.Visibility = Visibility.Visible;
+        CompleteButton.Visibility = DeleteButton.Visibility;
+        CompleteButton.Content = note?.CompletedAt is null ? "Mark done" : "Reopen";
+        UpdatePanelVisibility();
         UpdateDockWidth();
         Editor.ScrollToTop();
-        TitleField.Focus();
-        TitleField.SelectAll();
+        if (DockContent.IsVisible)
+            FocusEditor();
         SetStatus(null);
+    }
+
+    private void FocusEditor()
+    {
+        if (_editingSlot.HasValue && !_helpOpen && !_settingsOpen)
+        {
+            TitleField.Focus();
+            TitleField.SelectAll();
+        }
     }
 
     private void CloseEditor()
@@ -435,8 +561,7 @@ public partial class MainWindow : Window
             return;
 
         _editingSlot = null;
-        Editor.Visibility = Visibility.Collapsed;
-        Board.Visibility = Visibility.Visible;
+        UpdatePanelVisibility();
         TitleField.Clear();
         DetailsField.Clear();
         UpdateDockWidth();
@@ -445,7 +570,7 @@ public partial class MainWindow : Window
         _editorOpener = null;
     }
 
-    private void SaveEditor()
+    private void SaveEditor(bool toggleCompletion = false)
     {
         if (_editingSlot is not int slot || _day is not { } day || !RefreshDate() || _editingSlot is null)
             return;
@@ -458,7 +583,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        var note = new StickyNote(title, DetailsField.Text.Trim(), day.Slots[slot]?.CompletedAt);
+        DateTimeOffset? completedAt = day.Slots[slot]?.CompletedAt;
+        if (toggleCompletion)
+            completedAt = completedAt is null ? DateTimeOffset.Now : null;
+
+        var note = new StickyNote(title, DetailsField.Text.Trim(), completedAt);
         if (PutNote(slot, note, day.Date))
             CloseEditor();
     }
@@ -473,14 +602,19 @@ public partial class MainWindow : Window
     }
 
     private void SaveClick(object sender, RoutedEventArgs e) => SaveEditor();
+    private void CompleteClick(object sender, RoutedEventArgs e) => SaveEditor(toggleCompletion: true);
     private void OpenHistoryClick(object sender, RoutedEventArgs e) => OpenHistory();
     private void HideClick(object sender, RoutedEventArgs e) => HideSidebar();
 
     private void HideSidebar()
     {
         Hide();
+        _overviewOpen = false;
+        _helpOpen = false;
+        _settingsOpen = false;
         _pointerInside = false;
-        _keyboardReveal = false;
+        UpdatePanelVisibility();
+        ResetBounce();
         UpdateDockWidth(animate: false);
     }
 
@@ -488,6 +622,54 @@ public partial class MainWindow : Window
     {
         CloseEditor();
         SetStatus(null);
+    }
+
+    private void HelpClick(object sender, RoutedEventArgs e)
+    {
+        if (_helpOpen)
+        {
+            CloseHelp();
+            return;
+        }
+
+        _helpOpen = true;
+        _settingsOpen = false;
+        UpdatePanelVisibility();
+        UpdateDockWidth();
+        HelpPanel.ScrollToTop();
+        if (DockContent.IsVisible)
+            FocusHelp();
+    }
+
+    private void FocusHelp()
+    {
+        if (_helpOpen)
+            HelpDoneButton.Focus();
+    }
+
+    private void CloseHelp()
+    {
+        _helpOpen = false;
+        UpdatePanelVisibility();
+        bool returnToPanel = _editingSlot.HasValue || _overviewOpen;
+        UpdateDockWidth(animate: returnToPanel);
+        if (_editingSlot.HasValue)
+            TitleField.Focus();
+        else
+            RailHelpButton.Focus();
+    }
+
+    private void UpdatePanelVisibility()
+    {
+        bool editing = _editingSlot.HasValue;
+        bool showNotes = !_helpOpen && !_settingsOpen;
+        Board.Visibility = showNotes && !editing ? Visibility.Visible : Visibility.Collapsed;
+        Editor.Visibility = showNotes && editing ? Visibility.Visible : Visibility.Collapsed;
+        HelpPanel.Visibility = _helpOpen ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPanel.Visibility = _settingsOpen ? Visibility.Visible : Visibility.Collapsed;
+        var showHeader = showNotes && (!editing || IsClassic) ? Visibility.Visible : Visibility.Collapsed;
+        OverviewHeader.Visibility = OverviewHeaderBackground.Visibility = showHeader;
+        UpdateStatusVisibility();
     }
 
     private void HandleKeyDown(object sender, KeyEventArgs e)
@@ -499,13 +681,22 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Escape)
         {
-            if (_editingSlot.HasValue)
+            if (_settingsOpen)
+                CloseSettings();
+            else if (_helpOpen)
+                CloseHelp();
+            else if (_editingSlot.HasValue)
                 CancelClick(sender, e);
+            else if (_overviewOpen)
+            {
+                _overviewOpen = false;
+                UpdateDockWidth();
+            }
             else
                 HideSidebar();
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && _editingSlot.HasValue)
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && _editingSlot.HasValue && !_helpOpen && !_settingsOpen)
         {
             SaveEditor();
             e.Handled = true;
@@ -515,8 +706,11 @@ public partial class MainWindow : Window
     private void SetStatus(string? text)
     {
         StatusText.Text = text ?? "";
-        StatusText.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateStatusVisibility();
     }
+
+    private void UpdateStatusVisibility() =>
+        StatusBanner.Visibility = !_helpOpen && !_settingsOpen && StatusText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private static bool IsStorageError(Exception error) =>
         error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException;

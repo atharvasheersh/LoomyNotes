@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,8 @@ using System.Text.Json;
 namespace ProductivitySidebar;
 
 internal sealed record StickyNote(string Title, string Details, DateTimeOffset? CompletedAt);
+
+internal sealed class HistoryConflictException(string message) : IOException(message);
 
 internal sealed record NoteDay(DateOnly Date, StickyNote?[] Slots)
 {
@@ -22,7 +25,13 @@ internal sealed class NoteStore(string dataDirectory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    public string HistoryDirectory { get; } = Path.Combine(dataDirectory, "history");
+    public string DataDirectory { get; } = Path.GetFullPath(dataDirectory);
+    public string HistoryDirectory { get; private set; } = Path.Combine(Path.GetFullPath(dataDirectory), "history");
+
+    public string ResolveHistoryDirectory(string? folder) =>
+        folder is null ? Path.Combine(DataDirectory, "history") : Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+
+    public void UseHistoryDirectory(string? folder) => HistoryDirectory = ResolveHistoryDirectory(folder);
 
     public NoteDay Load(DateOnly date)
     {
@@ -61,27 +70,48 @@ internal sealed class NoteStore(string dataDirectory)
             return;
         }
 
-        Directory.CreateDirectory(directory);
-        string temporaryFile = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
-        try
-        {
-            using (var output = new FileStream(temporaryFile, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                JsonSerializer.Serialize(output, day, JsonOptions);
-                output.Flush(flushToDisk: true);
-            }
+        LocalFiles.WriteAtomic(file, output => JsonSerializer.Serialize(output, day, JsonOptions));
+    }
 
-            File.Move(temporaryFile, file, overwrite: true);
-        }
-        finally
+    public void CopyHistoryTo(string destination)
+    {
+        if (string.Equals(HistoryDirectory, destination, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        Directory.CreateDirectory(destination);
+        if (!Directory.Exists(HistoryDirectory))
+            return;
+
+        var historyOptions = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint };
+        var candidates = from year in Directory.EnumerateDirectories(HistoryDirectory, "????", historyOptions)
+                         from month in Directory.EnumerateDirectories(year, "??", historyOptions)
+                         from day in Directory.EnumerateDirectories(month, "????-??-??", historyOptions)
+                         let date = DateOnly.TryParseExact(Path.GetFileName(day), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                             DateTimeStyles.None, out var parsed) ? parsed : (DateOnly?)null
+                         where date.HasValue
+                         let file = GetDayFile(date.GetValueOrDefault())
+                         where string.Equals(Path.GetDirectoryName(file), day, StringComparison.OrdinalIgnoreCase) && File.Exists(file)
+                         select (Source: file, Target: Path.Combine(destination, Path.GetRelativePath(HistoryDirectory, file)));
+
+        var copies = new List<(string Source, string Target)>();
+        foreach (var (source, target) in candidates)
         {
-            if (File.Exists(temporaryFile))
-            {
-                try { File.Delete(temporaryFile); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
+            if (!File.Exists(target))
+                copies.Add((source, target));
+            else if (!File.ReadAllBytes(source).AsSpan().SequenceEqual(File.ReadAllBytes(target)))
+                throw new HistoryConflictException("That folder contains different notes for the same date. Choose another folder.");
         }
+
+        foreach (var (source, target) in copies)
+        {
+            LocalFiles.WriteAtomic(target, output =>
+            {
+                using var input = File.OpenRead(source);
+                input.CopyTo(output);
+            }, overwrite: false);
+        }
+
+        // The archive remains usable from its old folder even if a copy or a preference write fails.
     }
 
     private string GetDayFile(DateOnly date) => Path.Combine(
