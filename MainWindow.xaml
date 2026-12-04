@@ -4,12 +4,35 @@
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         Title="Productivity Sidebar" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True"
-        FontFamily="Segoe UI" FontSize="14" Foreground="#FFF6F7FD" UseLayoutRounding="True"
-        PreviewKeyDown="HandleKeyDown">
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="#FFF4FAFB" UseLayoutRounding="True"
+        PreviewKeyDown="HandleKeyDown" MouseEnter="PointerEntered" MouseLeave="PointerLeft"
+        Deactivated="ReleaseKeyboardReveal">
     <Window.Resources>
-        <SolidColorBrush x:Key="MutedText" Color="#FFB9BBD1" />
-        <SolidColorBrush x:Key="HighlightText" Color="#FFFF9DA8" />
-        <SolidColorBrush x:Key="FocusAccent" Color="#FFCDC6FF" />
+        <SolidColorBrush x:Key="MutedText" Color="#FFC1D3D7" />
+        <SolidColorBrush x:Key="HighlightText" Color="#FFFFADB1" />
+        <SolidColorBrush x:Key="FocusAccent" Color="#FFABE9EF" />
+        <Style x:Key="SectionHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+            <Setter Property="Margin" Value="8,0,0,5" />
+        </Style>
+
+        <DataTemplate x:Key="RailSlotTemplate">
+            <Button x:Name="RailTile" Width="34" Height="34" Margin="0,4" Padding="0"
+                    Style="{DynamicResource ActionButton}" Background="{Binding Fill}" BorderBrush="{Binding Outline}"
+                    ToolTip="{Binding Label}" automation:AutomationProperties.Name="{Binding RailActionLabel}"
+                    Click="ClickSlot" MouseEnter="TileEntered" MouseLeave="TileLeft" RenderTransformOrigin="0.5,0.5">
+                <Button.ContextMenu>
+                    <ContextMenu Opened="RenameMenuOpened" Closed="RenameMenuClosed">
+                        <MenuItem Header="Rename note…" InputGestureText="F2" Click="RenameFromMenu" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <Path Width="16" Height="16" Stretch="Uniform" Data="{Binding RailMarker}" Stroke="{Binding Accent}"
+                      StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+        </DataTemplate>
 
         <Style x:Key="ScrollPage" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False" />
@@ -28,7 +51,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
-                        <Border Background="#FF313346" CornerRadius="4">
+                        <Border Background="#FF224751" CornerRadius="4">
                             <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Style="{StaticResource ScrollPage}" Command="ScrollBar.PageUpCommand" />
@@ -37,10 +60,10 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="Grip" Background="#FF777A98" CornerRadius="4" />
+                                                <Border x:Name="Grip" Background="#FF5697A0" CornerRadius="4" />
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Grip" Property="Background" Value="#FFAC9FE2" />
+                                                        <Setter TargetName="Grip" Property="Background" Value="#FF92D9DE" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -58,9 +81,9 @@
         </Style>
 
         <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#FFE8E8F6" />
-            <Setter Property="Background" Value="#F12A2C3B" />
-            <Setter Property="BorderBrush" Value="#FF47495F" />
+            <Setter Property="Foreground" Value="#FFE7FAFA" />
+            <Setter Property="Background" Value="#526B9CA5" />
+            <Setter Property="BorderBrush" Value="#478DC2C9" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="Cursor" Value="Hand" />
@@ -69,14 +92,14 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Surface" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource FocusAccent}" />
+                                <Setter TargetName="Surface" Property="Background" Value="#6176A5AC" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource FocusAccent}" />
@@ -91,33 +114,55 @@
         </Style>
 
         <Style x:Key="EditorField" TargetType="TextBox">
-            <Setter Property="Foreground" Value="#FFF6F7FD" />
-            <Setter Property="Background" Value="#FF212331" />
-            <Setter Property="BorderBrush" Value="#FF505269" />
-            <Setter Property="CaretBrush" Value="#FFF6F7FD" />
-            <Setter Property="SelectionBrush" Value="#FF7770CD" />
-            <Setter Property="Padding" Value="9,7" />
+            <Setter Property="Foreground" Value="#FFF1FBFB" />
+            <Setter Property="Background" Value="#A50C2028" />
+            <Setter Property="BorderBrush" Value="#537DACB4" />
+            <Setter Property="CaretBrush" Value="#FFF1FBFB" />
+            <Setter Property="SelectionBrush" Value="#FF317C8C" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="FieldSurface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="2">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FieldSurface" Property="BorderBrush" Value="{StaticResource FocusAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <DataTemplate x:Key="SlotTemplate">
-            <Grid Height="44" Margin="5,4" RenderTransformOrigin="0.5,0.5"
-                  MouseEnter="GrowSlot" MouseLeave="ShrinkSlot">
-                <Grid.RenderTransform>
-                    <ScaleTransform />
-                </Grid.RenderTransform>
+            <Grid Height="{DynamicResource SlotRowHeight}" Margin="4,3" RenderTransformOrigin="0.5,0.5"
+                  MouseEnter="TileEntered" MouseLeave="TileLeft">
                 <Button Style="{StaticResource ActionButton}" Padding="0" Click="ClickSlot"
                         Background="{Binding Fill}" BorderBrush="{Binding Outline}"
+                        ToolTip="{Binding Label}"
                         automation:AutomationProperties.Name="{Binding ActionLabel}"
                         HorizontalContentAlignment="Stretch">
+                    <Button.ContextMenu>
+                        <ContextMenu Opened="RenameMenuOpened" Closed="RenameMenuClosed">
+                            <MenuItem Header="Rename note…" InputGestureText="F2" Click="RenameFromMenu" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Card" Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12">
+                            <Grid>
+                                <Border x:Name="Card" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="13" />
+                                <Border x:Name="Hover" CornerRadius="13" Background="#167AD8E3" Opacity="0"
+                                        IsHitTestVisible="False" />
                                 <ContentPresenter />
-                            </Border>
+                            </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource FocusAccent}" />
+                                    <Setter TargetName="Hover" Property="Opacity" Value="1" />
                                 </Trigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource FocusAccent}" />
@@ -128,123 +173,159 @@
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
-                    <Grid Margin="11,0,42,0">
+                    <Grid Margin="9,0,37,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="26" />
+                            <ColumnDefinition Width="27" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="17" Height="17" HorizontalAlignment="Left" CornerRadius="5"
+                        <Border Width="19" Height="19" HorizontalAlignment="Left" CornerRadius="9.5"
                                 BorderBrush="{Binding Accent}" BorderThickness="1">
-                            <Path Width="8" Height="8" Stretch="Uniform" Data="{Binding Marker}"
+                            <Path Width="10" Height="10" Stretch="Uniform" Data="{Binding Marker}"
                                   Stroke="{Binding Accent}" StrokeThickness="1.65"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Grid.Column="1" Text="{Binding Label}" Foreground="{Binding Ink}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   TextDecorations="{Binding Decoration}" FontWeight="SemiBold" />
+                                   TextDecorations="{Binding Decoration}" FontSize="14" FontWeight="Medium" />
                     </Grid>
                 </Button>
-                <Button Width="31" Height="29" HorizontalAlignment="Right" Margin="0,0,6,0"
-                        Background="Transparent" BorderBrush="Transparent" Padding="0" ToolTip="Edit note"
-                        Style="{StaticResource ActionButton}" Click="EditSlot" Visibility="{Binding EditVisibility}"
-                        automation:AutomationProperties.Name="{Binding EditLabel}">
-                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="#FFD6D3EC" StrokeThickness="1.25"
-                          StrokeLineJoin="Round" Data="M 1,9 L 1,12 L 4,12 L 11.5,4.5 L 8.5,1.5 Z M 7,3 L 10,6" />
+                <Button Width="32" Height="34" HorizontalAlignment="Right" Margin="0,0,3,0"
+                        Background="Transparent" BorderBrush="Transparent" Padding="0" ToolTip="{Binding SecondaryAction}"
+                        Style="{StaticResource ActionButton}" Click="ClickSlotAction" Visibility="{Binding SecondaryVisibility}"
+                        automation:AutomationProperties.Name="{Binding SecondaryLabel}">
+                    <Path Width="16" Height="16" Stretch="Uniform" Stroke="#FFCEEBEC" StrokeThickness="1.45"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Data="{Binding SecondaryIcon}" />
                 </Button>
             </Grid>
         </DataTemplate>
     </Window.Resources>
 
-    <Border CornerRadius="23" BorderThickness="1" BorderBrush="#967B7F9C" Padding="18,16,18,12">
+    <Border BorderThickness="1,1,0,1" Padding="11,20,11,16">
+        <Border.BorderBrush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#C6B7E5ED" Offset="0" />
+                <GradientStop Color="#4B91BAC5" Offset="0.53" />
+                <GradientStop Color="#75A9D3DD" Offset="1" />
+            </LinearGradientBrush>
+        </Border.BorderBrush>
         <Border.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#EA202134" Offset="0" />
-                <GradientStop Color="#E5131520" Offset="1" />
+            <LinearGradientBrush StartPoint="0.05,0" EndPoint="0.95,1">
+                <GradientStop Color="#AD163648" Offset="0" />
+                <GradientStop Color="#AB142F42" Offset="0.22" />
+                <GradientStop Color="#AB10293A" Offset="0.63" />
+                <GradientStop Color="#AA17394B" Offset="1" />
             </LinearGradientBrush>
         </Border.Background>
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Grid Margin="4,1,4,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="Today" FontSize="34" FontWeight="SemiBold" LineHeight="42" />
-                    <TextBlock x:Name="DateText" Foreground="{StaticResource MutedText}" Margin="1,1,0,0" />
-                </StackPanel>
-                <Button Grid.Column="1" Width="32" Height="32" VerticalAlignment="Top" Padding="0"
-                        Style="{StaticResource ActionButton}" Click="HideClick" ToolTip="Hide sidebar (Esc)"
-                        automation:AutomationProperties.Name="Hide sidebar">
-                    <Path Data="M 0,0 L 10,0" Stroke="#FFDAD9EB" StrokeThickness="1.7" StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round" />
+            <StackPanel x:Name="Rail" HorizontalAlignment="Right" Width="45" Panel.ZIndex="1"
+                        PreviewMouseWheel="ScrollRail">
+                <Button Width="40" Height="40" Padding="0" Margin="0,2,0,15" Style="{StaticResource ActionButton}"
+                        Background="Transparent" BorderBrush="Transparent"
+                        Click="RevealFromRail" ToolTip="Show notes" automation:AutomationProperties.Name="Show notes">
+                    <Image Width="36" Height="36" Source="{DynamicResource NoteAppIcon}" />
                 </Button>
-            </Grid>
-
-            <ScrollViewer Grid.Row="1" x:Name="Board" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
-                <StackPanel>
-                    <Border Margin="4,2,4,10" Padding="0,0,0,10" BorderThickness="0,0,0,1" BorderBrush="#82545871">
-                        <DockPanel>
-                            <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="10,0,0,0"
-                                       Foreground="{StaticResource MutedText}" FontSize="12" />
-                            <ProgressBar x:Name="Progress" Height="5" VerticalAlignment="Center"
-                                         Foreground="#FFBEB2FE" Background="#FF37394D" BorderThickness="0"
-                                         Maximum="7" automation:AutomationProperties.Name="Notes completed" />
-                        </DockPanel>
-                    </Border>
-                    <TextBlock Text="Highlights" Foreground="{StaticResource HighlightText}" FontWeight="SemiBold"
-                               Margin="4,2,0,4" />
-                    <ItemsControl x:Name="Highlights" ItemTemplate="{StaticResource SlotTemplate}" />
-                    <TextBlock Text="Notes" Foreground="{StaticResource MutedText}" FontWeight="SemiBold"
-                               Margin="4,10,0,4" />
-                    <ItemsControl x:Name="Notes" ItemTemplate="{StaticResource SlotTemplate}" />
-                </StackPanel>
-            </ScrollViewer>
-
-            <ScrollViewer Grid.Row="1" x:Name="Editor" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                <Border Margin="4,4" Padding="13" CornerRadius="13" BorderThickness="1" VerticalAlignment="Top"
-                        Background="#F1272939" BorderBrush="#FF51546C">
-                    <StackPanel>
-                        <TextBlock x:Name="EditorHeading" FontSize="19" FontWeight="SemiBold" />
-                        <Label Content="_Title" Target="{Binding ElementName=TitleField}" Foreground="{StaticResource MutedText}"
-                               Padding="0" Margin="0,16,0,5" />
-                        <TextBox x:Name="TitleField" Style="{StaticResource EditorField}"
-                                 automation:AutomationProperties.AutomationId="NoteTitle" />
-                        <Label Content="_Details (optional)" Target="{Binding ElementName=DetailsField}"
-                               Foreground="{StaticResource MutedText}" Padding="0" Margin="0,12,0,5" />
-                        <TextBox x:Name="DetailsField" Height="103" Style="{StaticResource EditorField}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                 automation:AutomationProperties.AutomationId="NoteDetails" />
-                        <WrapPanel Margin="0,14,0,0">
-                            <Button Content="_Save" Click="SaveClick" Style="{StaticResource ActionButton}"
-                                    Background="#FFCEC7FA" BorderBrush="#FFCEC7FA" Foreground="#FF212132" />
-                            <Button Content="Cancel" Click="CancelClick" Style="{StaticResource ActionButton}" Margin="6,0,0,0" />
-                            <Button x:Name="DeleteButton" Content="Delete" Click="DeleteClick" Foreground="#FFFFAAB3"
-                                    Style="{StaticResource ActionButton}" Margin="6,0,0,0" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-            </ScrollViewer>
-
-            <StackPanel Grid.Row="2" Margin="4,8,4,0">
-                <TextBlock x:Name="StatusText" Foreground="#FFFFB6A1" TextWrapping="Wrap" Visibility="Collapsed"
-                           Margin="0,0,0,7" FontSize="12" automation:AutomationProperties.LiveSetting="Polite" />
-                <DockPanel>
-                    <Button DockPanel.Dock="Left" Content="History" Style="{StaticResource ActionButton}" Padding="8,4"
-                            Background="Transparent" FontSize="12" Click="OpenHistoryClick"
-                            ToolTip="Open the local note archive in File Explorer" />
-                    <TextBlock x:Name="ShortcutText" Text="Alt + Shift + L" HorizontalAlignment="Right"
-                               VerticalAlignment="Center" Foreground="{StaticResource MutedText}" FontSize="12" />
-                </DockPanel>
+                <ItemsControl x:Name="RailPriorities" ItemTemplate="{StaticResource RailSlotTemplate}" />
+                <Border Height="1" Width="26" Background="#6B96B9C4" Margin="0,8" />
+                <ItemsControl x:Name="RailNotes" ItemTemplate="{StaticResource RailSlotTemplate}" />
             </StackPanel>
+
+            <Grid x:Name="DockContent" Visibility="Collapsed" Margin="0,0,65,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="7,3,4,13">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Today" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="30" FontWeight="SemiBold" />
+                        <TextBlock x:Name="DateText" Foreground="{StaticResource MutedText}" FontSize="12" Margin="1,3,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Width="28" Height="28" VerticalAlignment="Top" Padding="0"
+                            Style="{StaticResource ActionButton}" Click="HideClick" ToolTip="Hide sidebar (Esc)"
+                            automation:AutomationProperties.Name="Hide sidebar">
+                        <Path Data="M 0,0 L 10,0" Stroke="#FFD1EDEE" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round" />
+                    </Button>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" x:Name="Board" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+                    <StackPanel>
+                        <Border Margin="4,2,4,16" Padding="7,6" Background="#44223942" BorderBrush="#367DA4AD"
+                                BorderThickness="1" CornerRadius="9">
+                            <DockPanel>
+                                <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                           Foreground="{StaticResource MutedText}" FontSize="11" />
+                                <ProgressBar x:Name="Progress" Height="4" VerticalAlignment="Center"
+                                             Foreground="#FF9DE3E9" Background="#60618D98" BorderThickness="0"
+                                             Maximum="7" automation:AutomationProperties.Name="Notes completed">
+                                    <ProgressBar.Template>
+                                        <ControlTemplate TargetType="ProgressBar">
+                                            <Border x:Name="PART_Track" CornerRadius="2" Background="{TemplateBinding Background}">
+                                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
+                                                        Background="{TemplateBinding Foreground}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ProgressBar.Template>
+                                </ProgressBar>
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="High Priority" Style="{StaticResource SectionHeading}" Foreground="{StaticResource HighlightText}" />
+                        <ItemsControl x:Name="Highlights" ItemTemplate="{StaticResource SlotTemplate}" />
+                        <TextBlock Text="Notes" Style="{StaticResource SectionHeading}" Margin="8,15,0,5" />
+                        <ItemsControl x:Name="Notes" ItemTemplate="{StaticResource SlotTemplate}" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer Grid.Row="1" x:Name="Editor" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
+                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
+                            Background="#A7142D38" BorderBrush="#6E64909B">
+                        <StackPanel>
+                            <TextBlock x:Name="EditorPriority" Text="High Priority" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{StaticResource HighlightText}" Margin="0,0,0,4" Visibility="Collapsed" />
+                            <TextBlock x:Name="EditorHeading" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <Label Content="_Title" Target="{Binding ElementName=TitleField}" Foreground="{StaticResource MutedText}"
+                                   Padding="0" Margin="0,16,0,5" />
+                            <TextBox x:Name="TitleField" Style="{StaticResource EditorField}"
+                                     automation:AutomationProperties.AutomationId="NoteTitle" />
+                            <Label Content="_Details (optional)" Target="{Binding ElementName=DetailsField}"
+                                   Foreground="{StaticResource MutedText}" Padding="0" Margin="0,12,0,5" />
+                            <TextBox x:Name="DetailsField" Height="103" Style="{StaticResource EditorField}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     automation:AutomationProperties.AutomationId="NoteDetails" />
+                            <WrapPanel Margin="0,14,0,0">
+                                <Button Content="_Save" Click="SaveClick" Style="{StaticResource ActionButton}" Margin="0,0,6,5"
+                                        Background="#FF9CDFE5" BorderBrush="#FF9CDFE5" Foreground="#FF102F36" />
+                                <Button Content="Cancel" Click="CancelClick" Style="{StaticResource ActionButton}" Margin="0,0,6,5" />
+                                <Button x:Name="DeleteButton" Content="Delete" Click="DeleteClick" Foreground="#FFFFAAB3"
+                                        Style="{StaticResource ActionButton}" Margin="0,0,6,5" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Margin="4,8,4,0">
+                    <TextBlock x:Name="StatusText" Foreground="#FFFFB6A1" TextWrapping="Wrap" Visibility="Collapsed"
+                               Margin="0,0,0,7" FontSize="12" automation:AutomationProperties.LiveSetting="Polite" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Content="History" Style="{StaticResource ActionButton}" Padding="8,4"
+                                Background="#4E3F6470" FontSize="11" Click="OpenHistoryClick"
+                                ToolTip="Open the local note archive in File Explorer" />
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#46253B45"
+                                BorderBrush="#387DA4AD" BorderThickness="1" CornerRadius="7" Padding="6,3">
+                            <TextBlock x:Name="ShortcutText" Text="Alt + Space" Foreground="{StaticResource MutedText}" FontSize="10" />
+                        </Border>
+                    </DockPanel>
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>

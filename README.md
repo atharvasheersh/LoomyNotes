@@ -4,10 +4,10 @@ A Windows desktop sidebar for seven daily sticky notes. Start with three red hig
 
 ## Daily workflow
 
-1. Launch the app. A translucent panel floats at the right edge of the display under your pointer.
-2. Click an empty slot to add a title and optional details. Put your most important work in the three red slots at the top.
-3. Click a filled card to mark it done. Click it again to reopen it. Use the pencil to read or edit the details, change the title, or delete the note and free its slot.
-4. Press **Alt + Shift + L** anywhere in Windows to toggle the sidebar. If that shortcut is already taken, the app tries **Ctrl + Alt + L**. The footer displays the active shortcut or directs you to the tray. **Esc** closes the editor or hides the sidebar. **Ctrl + Enter** saves an open editor.
+1. Launch the app. The 68-unit translucent rail fills the monitor's height and sits flush to the right. Hover to reveal the note list, or press Enter or Space on the rail's plus button. Point at a note tile, or use the mouse wheel over the rail, to magnify one tile at a time. Moving away closes the list.
+2. Click one of the three red **High Priority** notes to open its wider editor. Use the check or reopen button beside a saved priority to change its status in place. Leaving the panel while editing keeps the editor open.
+3. Click an empty slot to add a note, or click a filled regular card to complete or reopen it. To rename a saved note, right-click its tile and choose **Rename note**, or focus the tile and press **F2**. The pencil also opens the regular note editor.
+4. Press **Alt + Space** anywhere in Windows to toggle the sidebar. This takes over the Windows window-menu shortcut while the sidebar is running. If another app has already registered it, the sidebar tries **Ctrl + Alt + L**. The footer displays the active shortcut or directs you to the tray. **Esc** closes the editor or hides the sidebar. **Ctrl + Enter** saves an open editor.
 5. Click **History** to browse the daily files in File Explorer. The sidebar stays available in the system tray while hidden. Choose **Quit** in the tray menu to exit fully.
 
 ## Local storage
