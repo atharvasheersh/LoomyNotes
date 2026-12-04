@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DrawingImage x:Key="NoteAppIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,64,64" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M 18,9 H 37 L 49,21 V 49 C 49,53 46,56 42,56 H 18 C 14,56 11,53 11,49 V 16 C 11,12 14,9 18,9 Z">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0.16,0" EndPoint="0.85,1">
+                            <GradientStop Color="#F77E7E7E" Offset="0" />
+                            <GradientStop Color="#FA505050" Offset="0.39" />
+                            <GradientStop Color="#FB303030" Offset="1" />
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Pen>
+                        <Pen Thickness="2.4" LineJoin="Round">
+                            <Pen.Brush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FFF8F8F8" Offset="0" />
+                                    <GradientStop Color="#FFCFCFCF" Offset="0.47" />
+                                    <GradientStop Color="#FF8E8E8E" Offset="1" />
+                                </LinearGradientBrush>
+                            </Pen.Brush>
+                        </Pen>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#42FFFFFF" Geometry="M 37,9 L 49,21 H 40 Q 37,21 37,18 Z">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#AACFCFCF" Thickness="1.7" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M 19,25 H 40 M 19,31 H 33 M 19,37 H 37">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FFE8E8E8" Thickness="2.3" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M 19,48 C 22,48 22,43 25,44 C 28,45 27,50 30,49 C 33,48 34,44 36,46 C 37,47 38,49 41,47">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FFF6F6F6" Thickness="2.25" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>
