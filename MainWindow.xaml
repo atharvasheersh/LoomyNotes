@@ -79,13 +79,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="Tile" CornerRadius="11" BorderThickness="1"
+                            <Border x:Name="Tile" CornerRadius="13" BorderThickness="1"
                                     Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
                                 <Border.Effect>
                                     <DropShadowEffect Color="Black" Opacity="0.3" BlurRadius="5" ShadowDepth="1.3" Direction="270" />
                                 </Border.Effect>
                             </Border>
-                            <Border Margin="1.4" CornerRadius="9.6" BorderThickness="1" IsHitTestVisible="False">
+                            <Border Margin="1.4" CornerRadius="11.6" BorderThickness="1" IsHitTestVisible="False">
                                 <Border.BorderBrush>
                                     <LinearGradientBrush StartPoint="0.06,0" EndPoint="0.91,1">
                                         <GradientStop Color="#39FFFFFF" Offset="0" />
@@ -94,7 +94,7 @@
                                     </LinearGradientBrush>
                                 </Border.BorderBrush>
                             </Border>
-                            <Border x:Name="HoverShine" CornerRadius="10" Background="#12FFFFFF"
+                            <Border x:Name="HoverShine" Margin="1" CornerRadius="12" Background="#12FFFFFF"
                                     Opacity="0" IsHitTestVisible="False" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
@@ -471,7 +471,7 @@
                             Click="RevealFromRail" ToolTip="Show notes" automation:AutomationProperties.Name="Show notes">
                         <Image Width="39" Height="39" Source="{DynamicResource ActiveOverviewIcon}" />
                     </Button>
-                    <Button x:Name="ProfileButton" Width="48" Height="48" Padding="0" Margin="0,0,0,9"
+                    <Button x:Name="ProfileButton" Width="48" Height="48" Padding="0" Margin="0,0,0,4"
                             Background="{StaticResource IconGlass}" BorderBrush="{StaticResource IconRim}" Cursor="Hand"
                             FocusVisualStyle="{x:Null}" Click="ProfileClick" ToolTip="Profile"
                             ToolTipService.Placement="Left" automation:AutomationProperties.Name="Profile">
@@ -501,9 +501,10 @@
                         </Grid>
                     </Button>
                 </StackPanel>
-                <ScrollViewer x:Name="RailViewport" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                <ScrollViewer x:Name="RailViewport" Grid.Row="1" Margin="-10,0,-10,0"
+                              VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                               Focusable="False" PanningMode="VerticalOnly">
-                    <StackPanel x:Name="Rail" PreviewMouseWheel="ScrollRail">
+                    <StackPanel x:Name="Rail" Margin="10,10,10,0" PreviewMouseWheel="ScrollRail">
                         <ItemsControl x:Name="RailPriorities" ItemTemplate="{StaticResource RailSlotTemplate}" />
                         <Border Height="1" Width="32" Background="#6BB4B4B4" Margin="0,8" />
                         <ItemsControl x:Name="RailNotes" ItemTemplate="{StaticResource RailSlotTemplate}" />
