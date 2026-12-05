@@ -597,6 +597,8 @@
                                 <Button x:Name="PasteImageButton" Content="Paste image" Click="PasteImageClick"
                                         Style="{StaticResource PanelButton}" Margin="0,0,6,4"
                                         ToolTip="Paste an image from the clipboard (Ctrl+V)" />
+                                <Button Content="Attach image" Click="AttachImageClick" Style="{StaticResource PanelButton}"
+                                        Margin="0,0,6,4" ToolTip="Choose an image file" />
                                 <Button x:Name="StartDrawingButton" Content="Draw" Click="StartDrawingClick"
                                         Style="{StaticResource PanelButton}" Margin="0,0,0,4" />
                             </WrapPanel>

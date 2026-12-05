@@ -46,6 +46,31 @@ public partial class MainWindow
 
     private void PasteImageClick(object sender, RoutedEventArgs e) => TryPasteNoteImage(buttonClick: true);
 
+    private void AttachImageClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Attach a note image",
+            Filter = "Image files (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff"
+        };
+        if (dialog.ShowDialog(this) == true)
+            AttachImageFromFile(dialog.FileName);
+    }
+
+    private void AttachImageFromFile(string fileName)
+    {
+        try
+        {
+            using var file = File.OpenRead(fileName);
+            var source = BitmapFrame.Create(file, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            ShowNoteImage(NoteImage.Encode(source));
+        }
+        catch (Exception error) when (IsImageError(error) || error is UnauthorizedAccessException)
+        {
+            SetAttachmentStatus("This image file could not be attached.");
+        }
+    }
+
     private bool TryPasteNoteImage(bool buttonClick = false)
     {
         try
