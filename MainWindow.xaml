@@ -553,22 +553,27 @@
                         <StackPanel>
                             <Border Margin="4,2,4,16" Padding="7,6" Background="{DynamicResource ActivePanelField}" BorderBrush="{DynamicResource ActivePanelStroke}"
                                     BorderThickness="1" CornerRadius="9">
-                                <DockPanel>
-                                    <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="10,0,0,0"
-                                               Foreground="{DynamicResource ActivePanelMuted}" FontSize="11" />
-                                    <ProgressBar x:Name="Progress" Height="4" VerticalAlignment="Center"
-                                                 Foreground="{DynamicResource ActivePanelMuted}" Background="#60777777" BorderThickness="0"
-                                                 Maximum="7" automation:AutomationProperties.Name="Notes completed">
-                                        <ProgressBar.Template>
-                                            <ControlTemplate TargetType="ProgressBar">
-                                                <Border x:Name="PART_Track" CornerRadius="2" Background="{TemplateBinding Background}">
-                                                    <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
-                                                            Background="{TemplateBinding Foreground}" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </ProgressBar.Template>
-                                    </ProgressBar>
-                                </DockPanel>
+                                <StackPanel>
+                                    <TextBlock Foreground="{DynamicResource ActivePanelMuted}" FontSize="13" TextWrapping="Wrap">
+                                        <Run Text="The idea behind these 7 slots comes from " /><Run Text="Make Time" FontStyle="Italic" /><Run Text=" by Jake Knapp and John Zeratsky. They suggest choosing one daily Highlight. The sidebar adapts this with 3 priority slots for what matters most and 4 for smaller tasks or ideas." />
+                                    </TextBlock>
+                                    <DockPanel x:Name="CompletionSummary" Margin="0,7,0,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                   Foreground="{DynamicResource ActivePanelMuted}" FontSize="11" />
+                                        <ProgressBar x:Name="Progress" Height="4" VerticalAlignment="Center"
+                                                     Foreground="{DynamicResource ActivePanelMuted}" Background="#60777777" BorderThickness="0"
+                                                     Maximum="7" automation:AutomationProperties.Name="Notes completed">
+                                            <ProgressBar.Template>
+                                                <ControlTemplate TargetType="ProgressBar">
+                                                    <Border x:Name="PART_Track" CornerRadius="2" Background="{TemplateBinding Background}">
+                                                        <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
+                                                                Background="{TemplateBinding Foreground}" />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </ProgressBar.Template>
+                                        </ProgressBar>
+                                    </DockPanel>
+                                </StackPanel>
                             </Border>
                             <TextBlock Text="High Priority" Style="{StaticResource SectionHeading}" Foreground="{DynamicResource ActivePanelHeading}" />
                             <ItemsControl x:Name="Highlights" ItemTemplate="{StaticResource SlotTemplate}" />

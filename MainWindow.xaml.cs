@@ -454,7 +454,8 @@ public partial class MainWindow : Window
         int filled = day.Slots.Count(note => note is not null);
         Progress.Maximum = filled == 0 ? NoteDay.SlotCount : filled;
         Progress.Value = complete;
-        ProgressText.Text = filled == 0 ? "7 slots open" : $"{complete} of {filled} done";
+        ProgressText.Text = $"{complete} of {filled} done";
+        CompletionSummary.Visibility = filled == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private bool PutNote(int slot, StickyNote? note, DateOnly expectedDate)
