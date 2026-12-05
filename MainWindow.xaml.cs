@@ -36,6 +36,8 @@ public partial class MainWindow : Window
     private const int ScreenInset = 7;
     private const int HoverWidth = 295;
     private const int ExpandedWidth = 429;
+    private const int WheelDeltaPerNote = 120;
+    private const double WheelDamping = 23;
 
     private static readonly DependencyProperty DockWidthProperty = DependencyProperty.Register(
         "DockWidth", typeof(double), typeof(MainWindow), new PropertyMetadata((double)RailWidth,
@@ -60,6 +62,9 @@ public partial class MainWindow : Window
     private bool _pointerInside;
     private FrameworkElement? _magnifiedTile;
     private readonly List<FrameworkElement> _bouncingTiles = [];
+    private readonly List<(int Index, ScaleTransform Scale, TranslateTransform Offset)> _wheelTiles = [];
+    private long _wheelFrameTimestamp;
+    private int _wheelRemainder;
     private bool IsHighlightEditor => _editingSlot is int slot && slot < NoteDay.HighlightCount;
 
     internal MainWindow(NoteStore store, Func<DateOnly>? today = null)
@@ -82,7 +87,10 @@ public partial class MainWindow : Window
             if (IsVisible)
                 ApplyDockWidth((double)GetValue(DockWidthProperty));
             else
+            {
+                ResetBounce();
                 _glass?.Hide();
+            }
         };
 
         _dateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -159,6 +167,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _dateTimer.Stop();
+        StopWheelGlide();
         _glass?.Dispose();
         if (_hotKeyRegistered && _source is not null && !_source.IsDisposed)
             UnregisterHotKey(_source.Handle, HotKeyId);
@@ -304,25 +313,34 @@ public partial class MainWindow : Window
             foreach (int distance in new[] { -1, 1 })
             {
                 if (GetRailTile(slot.Index + distance) is { } neighbor)
-                    Bounce(neighbor, 1.08, -2, distance * 2);
+                    Bounce(neighbor, RailPose(distance));
             }
 
-            Bounce(tile, 1.22, -5, -3);
+            Bounce(tile, RailPose(0));
         }
         else
         {
-            Bounce(tile, 1.035, 0, 0);
+            Bounce(tile, (1.035, 0, 0));
         }
     }
 
-    private void Bounce(FrameworkElement tile, double scale, double x, double y)
+    private static (double Scale, double X, double Y) RailPose(int distance) => distance switch
+    {
+        0 => (1.22, -5, -3),
+        -1 or 1 => (1.08, -2, distance * 2),
+        _ => (1, 0, 0)
+    };
+
+    private void Bounce(FrameworkElement tile, (double Scale, double X, double Y) pose)
     {
         _bouncingTiles.Add(tile);
-        SetTileMotion(tile, scale, x, y, bounce: true);
+        SetTileMotion(tile, pose.Scale, pose.X, pose.Y, bounce: true);
     }
 
     private void ResetBounce()
     {
+        StopWheelGlide();
+        _wheelRemainder = 0;
         foreach (var tile in _bouncingTiles)
             SetTileMotion(tile, 1, 0, 0, bounce: false);
 
@@ -332,18 +350,22 @@ public partial class MainWindow : Window
 
     private static void SetTileMotion(FrameworkElement tile, double size, double x, double y, bool bounce)
     {
+        var (scale, offset) = GetTileTransforms(tile);
+        AnimateComponent(scale, ScaleTransform.ScaleXProperty, size, 1, bounce);
+        AnimateComponent(scale, ScaleTransform.ScaleYProperty, size, 1, bounce);
+        AnimateComponent(offset, TranslateTransform.XProperty, x, 0, bounce);
+        AnimateComponent(offset, TranslateTransform.YProperty, y, 0, bounce);
+    }
+
+    private static (ScaleTransform Scale, TranslateTransform Offset) GetTileTransforms(FrameworkElement tile)
+    {
         if (tile.RenderTransform is not TransformGroup motion)
         {
             motion = new TransformGroup { Children = { new ScaleTransform(), new TranslateTransform() } };
             tile.RenderTransform = motion;
         }
 
-        var scale = (ScaleTransform)motion.Children[0];
-        var offset = (TranslateTransform)motion.Children[1];
-        AnimateComponent(scale, ScaleTransform.ScaleXProperty, size, 1, bounce);
-        AnimateComponent(scale, ScaleTransform.ScaleYProperty, size, 1, bounce);
-        AnimateComponent(offset, TranslateTransform.XProperty, x, 0, bounce);
-        AnimateComponent(offset, TranslateTransform.YProperty, y, 0, bounce);
+        return ((ScaleTransform)motion.Children[0], (TranslateTransform)motion.Children[1]);
     }
 
     private static void AnimateComponent(Animatable element, DependencyProperty property, double target, double neutral, bool bounce)
@@ -376,16 +398,103 @@ public partial class MainWindow : Window
         if (e.Delta == 0)
             return;
 
-        int index = (_magnifiedTile?.DataContext as SlotView)?.Index ?? (e.Delta < 0 ? -1 : _slots.Length);
-        index = Math.Clamp(index + (e.Delta < 0 ? 1 : -1), 0, _slots.Length - 1);
-        if (GetRailTile(index) is { } tile)
+        e.Handled = true;
+        _wheelRemainder -= e.Delta;
+        int steps = _wheelRemainder / WheelDeltaPerNote;
+        _wheelRemainder %= WheelDeltaPerNote;
+        if (steps == 0)
+            return;
+
+        int current = (_magnifiedTile?.DataContext as SlotView)?.Index ?? (steps > 0 ? -1 : _slots.Length);
+        int index = Math.Clamp(current + steps, 0, _slots.Length - 1);
+        if (index == current || GetRailTile(index) is not { } tile)
+            return;
+
+        _magnifiedTile = tile;
+        StartWheelGlide();
+        tile.BringIntoView();
+        if (IsActive)
+            tile.Focus();
+    }
+
+    private void StartWheelGlide()
+    {
+        if (_wheelFrameTimestamp != 0)
+            return;
+
+        for (int index = 0; index < _slots.Length; index++)
         {
-            MagnifyTile(tile);
-            tile.BringIntoView();
-            if (IsActive)
-                tile.Focus();
-            e.Handled = true;
+            if (GetRailTile(index) is not { } tile)
+                continue;
+
+            var (scale, offset) = GetTileTransforms(tile);
+            HoldAnimatedValue(scale, ScaleTransform.ScaleXProperty);
+            HoldAnimatedValue(scale, ScaleTransform.ScaleYProperty);
+            HoldAnimatedValue(offset, TranslateTransform.XProperty);
+            HoldAnimatedValue(offset, TranslateTransform.YProperty);
+            _wheelTiles.Add((index, scale, offset));
+            if (!_bouncingTiles.Contains(tile))
+                _bouncingTiles.Add(tile);
         }
+
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            AdvanceWheelGlide(1);
+            StopWheelGlide();
+            return;
+        }
+
+        _wheelFrameTimestamp = Stopwatch.GetTimestamp();
+        CompositionTarget.Rendering += RenderWheelGlide;
+    }
+
+    private static void HoldAnimatedValue(Animatable element, DependencyProperty property)
+    {
+        object current = element.GetValue(property);
+        element.BeginAnimation(property, null);
+        element.SetValue(property, current);
+    }
+
+    private void RenderWheelGlide(object? sender, EventArgs e)
+    {
+        long now = Stopwatch.GetTimestamp();
+        double elapsed = Stopwatch.GetElapsedTime(_wheelFrameTimestamp, now).TotalSeconds;
+        _wheelFrameTimestamp = now;
+        if (AdvanceWheelGlide(1 - Math.Exp(-WheelDamping * elapsed)))
+            StopWheelGlide();
+    }
+
+    private bool AdvanceWheelGlide(double amount)
+    {
+        int selected = ((SlotView)_magnifiedTile!.DataContext).Index;
+        bool settled = true;
+        foreach (var (index, scale, offset) in _wheelTiles)
+        {
+            var target = RailPose(index - selected);
+            scale.ScaleX = Approach(scale.ScaleX, target.Scale, amount, 0.001);
+            scale.ScaleY = Approach(scale.ScaleY, target.Scale, amount, 0.001);
+            offset.X = Approach(offset.X, target.X, amount, 0.025);
+            offset.Y = Approach(offset.Y, target.Y, amount, 0.025);
+            settled &= scale.ScaleX == target.Scale && scale.ScaleY == target.Scale &&
+                       offset.X == target.X && offset.Y == target.Y;
+        }
+
+        return settled;
+    }
+
+    private static double Approach(double current, double target, double amount, double tolerance)
+    {
+        double next = current + (target - current) * amount;
+        return Math.Abs(target - next) <= tolerance ? target : next;
+    }
+
+    private void StopWheelGlide()
+    {
+        if (_wheelFrameTimestamp != 0)
+            CompositionTarget.Rendering -= RenderWheelGlide;
+
+        _wheelFrameTimestamp = 0;
+        _wheelTiles.Clear();
     }
 
     private Button? GetRailTile(int index)
