@@ -1,14 +1,13 @@
 <Window x:Class="ProductivitySidebar.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ProductivitySidebar"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         Title="Productivity Sidebar" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="#FFF6F6F6" UseLayoutRounding="True"
         PreviewKeyDown="HandleKeyDown" MouseEnter="PointerEntered" MouseLeave="PointerLeft">
     <Window.Resources>
-        <SolidColorBrush x:Key="MutedText" Color="#FF494949" />
-        <SolidColorBrush x:Key="HighlightText" Color="#FF272727" />
         <SolidColorBrush x:Key="FocusAccent" Color="#FFF7F7F7" />
         <LinearGradientBrush x:Key="IconGlyph" StartPoint="0.2,0" EndPoint="0.75,1">
             <GradientStop Color="#FFFFFFFF" Offset="0" />
@@ -53,6 +52,24 @@
             <GradientStop Color="#D8F2F2F2" Offset="0.69" />
             <GradientStop Color="#DBE9E9E9" Offset="1" />
         </LinearGradientBrush>
+        <LinearGradientBrush x:Key="ModernDetailGlass" StartPoint="0.05,0" EndPoint="0.95,1">
+            <GradientStop Color="#B6353535" Offset="0" />
+            <GradientStop Color="#B5212121" Offset="0.26" />
+            <GradientStop Color="#BC171717" Offset="0.7" />
+            <GradientStop Color="#B72B2B2B" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlassOutline" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#C8FFFFFF" Offset="0" />
+            <GradientStop Color="#505A5A5A" Offset="0.44" />
+            <GradientStop Color="#ADFFFFFF" Offset="1" />
+        </LinearGradientBrush>
+        <Style x:Key="GlassPopoutSurface" TargetType="local:GlassSurface">
+            <Setter Property="Background" Value="{DynamicResource ActivePanelGlass}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ActivePanelOutline}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="EnableBackdrop" Value="{DynamicResource ActivePopoutBlur}" />
+        </Style>
 
         <Style x:Key="DockIconButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource IconGlass}" />
@@ -99,14 +116,58 @@
         <Style x:Key="SectionHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+            <Setter Property="Foreground" Value="{DynamicResource ActivePanelMuted}" />
             <Setter Property="Margin" Value="8,0,0,5" />
+        </Style>
+
+        <DataTemplate x:Key="NotePreviewTemplate">
+            <StackPanel MaxWidth="218" TextElement.Foreground="{DynamicResource ActivePanelForeground}">
+                <TextBlock Text="{Binding TitlePreview}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding DetailsPreview}" Foreground="{DynamicResource ActivePanelMuted}" FontSize="12" TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis" LineStackingStrategy="BlockLineHeight" LineHeight="15" MaxHeight="45"
+                           Margin="0,4,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DetailsPreview}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <Style x:Key="NotePreviewTip" TargetType="ToolTip">
+            <Setter Property="HasDropShadow" Value="False" />
+            <Setter Property="ContentTemplate" Value="{StaticResource NotePreviewTemplate}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" CornerRadius="11" Padding="11,9" MinWidth="130">
+                            <ContentPresenter />
+                        </local:GlassSurface>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NotePreviewHost" TargetType="Grid">
+            <Setter Property="ToolTipService.IsEnabled" Value="{Binding HasNote}" />
+            <Setter Property="ToolTipService.Placement" Value="Left" />
+            <Setter Property="ToolTipService.HorizontalOffset" Value="-6" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="180" />
+            <Setter Property="ToolTipService.ShowDuration" Value="3200" />
         </Style>
 
         <DataTemplate x:Key="RailSlotTemplate">
             <Grid Height="56" Background="Transparent" MouseEnter="RailTileEntered" MouseLeave="RailTileLeft"
-                  ToolTip="{Binding TitlePreview}" ToolTipService.Placement="Left"
-                  ToolTipService.InitialShowDelay="180" ToolTipService.ShowDuration="1600">
+                  Style="{StaticResource NotePreviewHost}">
+                <Grid.ToolTip>
+                    <ToolTip Style="{StaticResource NotePreviewTip}"
+                             Content="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
+                </Grid.ToolTip>
                 <Button x:Name="RailTile" Width="43" Height="43" Padding="0"
                         Style="{StaticResource DockIconButton}" Background="{DynamicResource ActiveIconGlass}"
                         automation:AutomationProperties.Name="{Binding RailActionLabel}"
@@ -220,18 +281,18 @@
         </Style>
 
         <Style x:Key="PanelButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
-            <Setter Property="Foreground" Value="#FF262626" />
-            <Setter Property="Background" Value="#D8FFFFFF" />
-            <Setter Property="BorderBrush" Value="#54828282" />
+            <Setter Property="Foreground" Value="{DynamicResource ActivePanelForeground}" />
+            <Setter Property="Background" Value="{DynamicResource ActivePanelButton}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ActivePanelStroke}" />
         </Style>
 
         <Style x:Key="EditorField" TargetType="TextBox">
             <Setter Property="FontFamily" Value="{DynamicResource NoteTypeface}" />
             <Setter Property="FontSize" Value="{DynamicResource NoteFontSize}" />
-            <Setter Property="Foreground" Value="#FF202020" />
-            <Setter Property="Background" Value="#CBFFFFFF" />
-            <Setter Property="BorderBrush" Value="#64808080" />
-            <Setter Property="CaretBrush" Value="#FF202020" />
+            <Setter Property="Foreground" Value="{DynamicResource ActivePanelForeground}" />
+            <Setter Property="Background" Value="{DynamicResource ActivePanelField}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ActivePanelStroke}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource ActivePanelForeground}" />
             <Setter Property="SelectionBrush" Value="#FF929292" />
             <Setter Property="Padding" Value="10,8" />
             <Setter Property="Template">
@@ -244,7 +305,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FieldSurface" Property="BorderBrush" Value="#FF4E4E4E" />
+                                <Setter TargetName="FieldSurface" Property="BorderBrush" Value="{DynamicResource ActivePanelFocus}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -254,8 +315,11 @@
 
         <DataTemplate x:Key="SlotTemplate">
             <Grid Height="{DynamicResource SlotRowHeight}" Margin="4,3" RenderTransformOrigin="0.5,0.5"
-                  MouseEnter="TileEntered" MouseLeave="TileLeft" ToolTip="{Binding TitlePreview}"
-                  ToolTipService.InitialShowDelay="180" ToolTipService.ShowDuration="1600">
+                  MouseEnter="TileEntered" MouseLeave="TileLeft" Style="{StaticResource NotePreviewHost}">
+                <Grid.ToolTip>
+                    <ToolTip Style="{StaticResource NotePreviewTip}"
+                             Content="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" />
+                </Grid.ToolTip>
                 <Button Style="{StaticResource ActionButton}" Padding="0" Click="ClickSlot"
                         Background="{Binding Fill}" BorderBrush="{Binding Outline}"
                         automation:AutomationProperties.Name="{Binding ActionLabel}"
@@ -318,16 +382,8 @@
     </Window.Resources>
 
     <Grid>
-        <Border x:Name="DockSurface" BorderThickness="1"
-                Background="{DynamicResource ActiveShell}" IsHitTestVisible="False">
-            <Border.BorderBrush>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#C8FFFFFF" Offset="0" />
-                <GradientStop Color="#505A5A5A" Offset="0.44" />
-                <GradientStop Color="#ADFFFFFF" Offset="1" />
-            </LinearGradientBrush>
-            </Border.BorderBrush>
-        </Border>
+        <Border x:Name="DockSurface" BorderThickness="1" BorderBrush="{StaticResource GlassOutline}"
+                Background="{DynamicResource ActiveShell}" IsHitTestVisible="False" />
         <Grid Margin="10,17,10,16">
             <Grid HorizontalAlignment="Right" Width="63" Panel.ZIndex="1">
                 <Grid.RowDefinitions>
@@ -390,15 +446,14 @@
                 </StackPanel>
             </Grid>
 
-            <Grid x:Name="DockContent" Visibility="Collapsed" Margin="0,0,83,0" TextElement.Foreground="#FF202020">
+            <Grid x:Name="DockContent" Visibility="Collapsed" Margin="0,0,83,0" TextElement.Foreground="{DynamicResource ActivePanelForeground}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="OverviewHeaderBackground" Margin="3,0,3,8" Background="{StaticResource DetailGlass}" BorderBrush="#AEFFFFFF"
-                        BorderThickness="1" CornerRadius="14" IsHitTestVisible="False" />
+                <local:GlassSurface x:Name="OverviewHeaderBackground" Style="{StaticResource GlassPopoutSurface}" Margin="3,0,3,8" CornerRadius="14" IsHitTestVisible="False" />
                 <Grid x:Name="OverviewHeader" Margin="14,7,10,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -406,28 +461,27 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Today" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="30" FontWeight="SemiBold" />
-                        <TextBlock x:Name="DateText" Foreground="{StaticResource MutedText}" FontSize="12" Margin="1,3,0,0" />
+                        <TextBlock x:Name="DateText" Foreground="{DynamicResource ActivePanelMuted}" FontSize="12" Margin="1,3,0,0" />
                     </StackPanel>
                     <Button Grid.Column="1" Width="28" Height="28" VerticalAlignment="Top" Padding="0"
                             Style="{StaticResource PanelButton}" Click="HideClick" ToolTip="Hide sidebar (Esc)"
                             automation:AutomationProperties.Name="Hide sidebar">
-                        <Path Data="M 0,0 L 10,0" Stroke="#FF383838" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                        <Path Data="M 0,0 L 10,0" Stroke="{DynamicResource ActivePanelForeground}" StrokeThickness="1.7" StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round" />
                     </Button>
                 </Grid>
 
                 <ScrollViewer Grid.Row="2" x:Name="Board" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
-                    <Border Padding="5" Margin="3,1,3,2" Background="{StaticResource DetailGlass}" CornerRadius="14"
-                            BorderBrush="#AAFFFFFF" BorderThickness="1">
+                    <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" Padding="5" Margin="3,1,3,2" CornerRadius="14">
                         <StackPanel>
-                            <Border Margin="4,2,4,16" Padding="7,6" Background="#A9FFFFFF" BorderBrush="#4C929292"
+                            <Border Margin="4,2,4,16" Padding="7,6" Background="{DynamicResource ActivePanelField}" BorderBrush="{DynamicResource ActivePanelStroke}"
                                     BorderThickness="1" CornerRadius="9">
                                 <DockPanel>
                                     <TextBlock x:Name="ProgressText" DockPanel.Dock="Right" Margin="10,0,0,0"
-                                               Foreground="{StaticResource MutedText}" FontSize="11" />
+                                               Foreground="{DynamicResource ActivePanelMuted}" FontSize="11" />
                                     <ProgressBar x:Name="Progress" Height="4" VerticalAlignment="Center"
-                                                 Foreground="#FF4C4C4C" Background="#60777777" BorderThickness="0"
+                                                 Foreground="{DynamicResource ActivePanelMuted}" Background="#60777777" BorderThickness="0"
                                                  Maximum="7" automation:AutomationProperties.Name="Notes completed">
                                         <ProgressBar.Template>
                                             <ControlTemplate TargetType="ProgressBar">
@@ -440,28 +494,27 @@
                                     </ProgressBar>
                                 </DockPanel>
                             </Border>
-                            <TextBlock Text="High Priority" Style="{StaticResource SectionHeading}" Foreground="{StaticResource HighlightText}" />
+                            <TextBlock Text="High Priority" Style="{StaticResource SectionHeading}" Foreground="{DynamicResource ActivePanelHeading}" />
                             <ItemsControl x:Name="Highlights" ItemTemplate="{StaticResource SlotTemplate}" />
                             <TextBlock Text="Notes" Style="{StaticResource SectionHeading}" Margin="8,15,0,5" />
                             <ItemsControl x:Name="Notes" ItemTemplate="{StaticResource SlotTemplate}" />
                         </StackPanel>
-                    </Border>
+                    </local:GlassSurface>
                 </ScrollViewer>
 
                 <ScrollViewer Grid.Row="2" x:Name="Editor" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
-                            Background="{StaticResource DetailGlass}" BorderBrush="#B5FFFFFF">
+                    <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" Margin="4,4" Padding="14" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock x:Name="EditorPriority" Text="High Priority" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="{StaticResource HighlightText}" Margin="0,0,0,4" Visibility="Collapsed" />
+                                       Foreground="{DynamicResource ActivePanelHeading}" Margin="0,0,0,4" Visibility="Collapsed" />
                             <TextBlock x:Name="EditorHeading" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <Label Content="_Title" Target="{Binding ElementName=TitleField}" Foreground="{StaticResource MutedText}"
+                            <Label Content="_Title" Target="{Binding ElementName=TitleField}" Foreground="{DynamicResource ActivePanelMuted}"
                                    Padding="0" Margin="0,16,0,5" />
                             <TextBox x:Name="TitleField" Style="{StaticResource EditorField}"
                                      automation:AutomationProperties.AutomationId="NoteTitle" />
                             <Label Content="_Details" Target="{Binding ElementName=DetailsField}"
-                                   Foreground="{StaticResource MutedText}" Padding="0" Margin="0,12,0,5" />
+                                   Foreground="{DynamicResource ActivePanelMuted}" Padding="0" Margin="0,12,0,5" />
                             <TextBox x:Name="DetailsField" Height="103" Style="{StaticResource EditorField}"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      automation:AutomationProperties.AutomationId="NoteDetails" />
@@ -484,39 +537,37 @@
                                 </WrapPanel>
                             </StackPanel>
                         </StackPanel>
-                    </Border>
+                    </local:GlassSurface>
                 </ScrollViewer>
 
                 <ScrollViewer Grid.Row="2" x:Name="HelpPanel" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
-                            Background="{StaticResource DetailGlass}" BorderBrush="#B5FFFFFF">
+                    <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" Margin="4,4" Padding="14" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock Text="Quick help" FontSize="18" FontWeight="SemiBold"
                                        automation:AutomationProperties.HeadingLevel="Level1" />
                             <TextBlock Text="Show or hide" FontWeight="SemiBold" Margin="0,13,0,3" />
                             <TextBlock x:Name="HelpShortcut" Text="Press Alt + Space to show or hide the sidebar."
-                                       Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
                             <TextBlock Text="Use your notes" FontWeight="SemiBold" Margin="0,12,0,3" />
                             <TextBlock Text="Click a tile to open its note. The first three are High Priority. Enter saves and closes by default. Use Repeat Tomorrow to make a one-day copy."
-                                       Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
                             <TextBlock Text="Find past notes" FontWeight="SemiBold" Margin="0,12,0,3" />
                             <TextBlock Text="Open Settings, then History. Each date separates finished notes into Done and unfinished notes into Pending."
-                                       Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
                             <Button x:Name="HelpDoneButton" Content="Done" HorizontalAlignment="Left" Margin="0,14,0,0"
                                     Style="{StaticResource PanelButton}" Click="HelpClick" />
                         </StackPanel>
-                    </Border>
+                    </local:GlassSurface>
                 </ScrollViewer>
 
                 <ScrollViewer Grid.Row="2" x:Name="SettingsPanel" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
-                            Background="{StaticResource DetailGlass}" BorderBrush="#B5FFFFFF">
+                    <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" Margin="4,4" Padding="14" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock Text="Settings" FontSize="19" FontWeight="SemiBold"
                                        automation:AutomationProperties.HeadingLevel="Level1" />
-                            <Label Content="_Appearance" Target="{Binding ElementName=AppearanceChoice}" Padding="0" Margin="0,13,0,4" />
+                            <Label Foreground="{DynamicResource ActivePanelForeground}" Content="_Appearance" Target="{Binding ElementName=AppearanceChoice}" Padding="0" Margin="0,13,0,4" />
                             <ComboBox x:Name="AppearanceChoice" SelectionChanged="PreferenceChanged"
                                       automation:AutomationProperties.Name="Appearance" />
 
@@ -526,27 +577,28 @@
                                     <ColumnDefinition Width="70" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,8,0">
-                                    <Label Content="_Typeface" Target="{Binding ElementName=TypefaceChoiceBox}" Padding="0" Margin="0,0,0,4" />
+                                    <Label Foreground="{DynamicResource ActivePanelForeground}" Content="_Typeface" Target="{Binding ElementName=TypefaceChoiceBox}" Padding="0" Margin="0,0,0,4" />
                                     <ComboBox x:Name="TypefaceChoiceBox" SelectionChanged="PreferenceChanged" DisplayMemberPath="Name"
                                               SelectedValuePath="Name" automation:AutomationProperties.Name="Typeface" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <Label Content="Font si_ze" Target="{Binding ElementName=FontSizeChoice}" Padding="0" Margin="0,0,0,4" />
-                                    <ComboBox x:Name="FontSizeChoice" SelectionChanged="PreferenceChanged" automation:AutomationProperties.Name="Font size" />
+                                    <Label Foreground="{DynamicResource ActivePanelForeground}" Content="Font si_ze" Target="{Binding ElementName=FontSizeChoice}" Padding="0" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="FontSizeChoice" SelectionChanged="PreferenceChanged"
+                                              automation:AutomationProperties.Name="Font size" />
                                 </StackPanel>
                             </Grid>
 
-                            <CheckBox x:Name="SpellCheckChoice" Content="Check spelling" Margin="0,13,0,5"
+                            <CheckBox Foreground="{DynamicResource ActivePanelForeground}" x:Name="SpellCheckChoice" Content="Check spelling" Margin="0,13,0,5"
                                       Checked="PreferenceChanged" Unchecked="PreferenceChanged" />
                             <ComboBox x:Name="SpellLanguageChoice" DisplayMemberPath="Name" SelectedValuePath="Code"
                                       SelectionChanged="PreferenceChanged" automation:AutomationProperties.Name="Spelling language" />
-                            <CheckBox x:Name="EnterSavesChoice" Content="Enter saves and closes notes" Margin="0,11,0,0"
+                            <CheckBox Foreground="{DynamicResource ActivePanelForeground}" x:Name="EnterSavesChoice" Content="Enter saves and closes notes" Margin="0,11,0,0"
                                       Checked="PreferenceChanged" Unchecked="PreferenceChanged" />
                             <TextBlock Text="Shift + Enter adds a new line in Details." TextWrapping="Wrap"
-                                       FontSize="11" Foreground="{StaticResource MutedText}" Margin="0,3,0,0" />
+                                       FontSize="11" Foreground="{DynamicResource ActivePanelMuted}" Margin="0,3,0,0" />
 
                             <TextBlock Text="Save location" FontWeight="SemiBold" Margin="0,15,0,4" />
-                            <TextBlock x:Name="SaveLocationText" Foreground="{StaticResource MutedText}" TextWrapping="Wrap"
+                            <TextBlock x:Name="SaveLocationText" Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                             <WrapPanel Margin="0,6,0,0">
                                 <Button Content="Choose folder" Margin="0,0,6,4" Style="{StaticResource PanelButton}" Click="ChooseFolderClick" />
@@ -561,13 +613,12 @@
                             <Button x:Name="SettingsDoneButton" Content="Done" HorizontalAlignment="Left" Margin="0,12,0,0"
                                     Style="{StaticResource PanelButton}" Click="SettingsClick" />
                         </StackPanel>
-                    </Border>
+                    </local:GlassSurface>
                 </ScrollViewer>
 
                 <ScrollViewer Grid.Row="2" x:Name="ProfilePanel" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                    <Border Margin="4,4" Padding="14" CornerRadius="16" BorderThickness="1" VerticalAlignment="Top"
-                            Background="{StaticResource DetailGlass}" BorderBrush="#B5FFFFFF">
+                    <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" Margin="4,4" Padding="14" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock Text="Profile" FontSize="19" FontWeight="SemiBold"
                                        automation:AutomationProperties.HeadingLevel="Level1" />
@@ -584,7 +635,7 @@
                                 <Button x:Name="RemoveProfileButton" Content="Remove" Margin="0,0,0,3"
                                         Padding="8,5" Style="{StaticResource PanelButton}" Click="RemoveProfileClick" />
                             </WrapPanel>
-                            <Label Content="_Name" Target="{Binding ElementName=ProfileNameField}" Padding="0" Margin="0,11,0,5" />
+                            <Label Foreground="{DynamicResource ActivePanelForeground}" Content="_Name" Target="{Binding ElementName=ProfileNameField}" Padding="0" Margin="0,11,0,5" />
                             <TextBox x:Name="ProfileNameField" Style="{StaticResource EditorField}"
                                      automation:AutomationProperties.AutomationId="ProfileName" />
                             <TextBlock x:Name="ProfileStatus" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
@@ -595,14 +646,14 @@
                                 <Button Content="Cancel" Margin="0,0,0,4" Style="{StaticResource PanelButton}" Click="CancelProfileClick" />
                             </WrapPanel>
                         </StackPanel>
-                    </Border>
+                    </local:GlassSurface>
                 </ScrollViewer>
 
-                <Border Grid.Row="1" x:Name="StatusBanner" Background="#F0FFFFFF" BorderBrush="#75A0A0A0" BorderThickness="1"
+                <local:GlassSurface Grid.Row="1" x:Name="StatusBanner" Style="{StaticResource GlassPopoutSurface}"
                             Padding="10,7" Margin="4,0,4,8" CornerRadius="9" Visibility="Collapsed">
-                        <TextBlock x:Name="StatusText" Foreground="#FF202020" TextWrapping="Wrap" FontSize="14"
+                        <TextBlock x:Name="StatusText" Foreground="{DynamicResource ActivePanelForeground}" TextWrapping="Wrap" FontSize="14"
                                    FontWeight="SemiBold" automation:AutomationProperties.LiveSetting="Polite" />
-                </Border>
+                </local:GlassSurface>
             </Grid>
         </Grid>
     </Grid>

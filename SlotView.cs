@@ -1,4 +1,6 @@
+using System;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
@@ -36,6 +38,8 @@ internal sealed class SlotView(int index) : INotifyPropertyChanged
     public int Index { get; } = index;
     public string Label => _note?.Title ?? "Add Note";
     public string? TitlePreview => _note?.Title;
+    public bool HasNote => _note is not null;
+    public string DetailsPreview => MakeDetailsPreview(_note?.Details);
     private string CompletionLabel => IsDone ? "Mark open" : "Complete";
     public string ActionLabel => _note is null ? $"Add {Name} {SlotNumber}"
         : $"{(IsHighlight ? "Open high-priority note" : CompletionLabel)}: {_note.Title}";
@@ -74,6 +78,22 @@ internal sealed class SlotView(int index) : INotifyPropertyChanged
 
         _note = note;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
+
+    private static string MakeDetailsPreview(string? details)
+    {
+        if (string.IsNullOrWhiteSpace(details))
+            return "";
+
+        const int limit = 96;
+        string text = string.Join(' ', details.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var characters = StringInfo.ParseCombiningCharacters(text);
+        if (characters.Length <= limit)
+            return text;
+
+        int boundary = characters[limit];
+        int lastSpace = text.LastIndexOf(' ', boundary - 1);
+        return text[..(lastSpace >= characters[limit - 20] ? lastSpace : boundary)].TrimEnd() + "…";
     }
 
     private static Brush GrayBrush(byte alpha, byte tone)

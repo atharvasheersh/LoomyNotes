@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Media;
 using Forms = System.Windows.Forms;
 
 namespace ProductivitySidebar;
@@ -64,6 +65,16 @@ public partial class MainWindow
         }
 
         Resources["ActiveShell"] = FindResource(IsClassic ? "ClassicShell" : "ModernShell");
+        Resources["ActivePanelGlass"] = FindResource(IsClassic ? "DetailGlass" : "ModernDetailGlass");
+        Resources["ActivePanelOutline"] = IsClassic ? PanelBrush(181, 255) : FindResource("GlassOutline");
+        Resources["ActivePopoutBlur"] = !IsClassic;
+        Resources["ActivePanelForeground"] = PanelBrush(255, IsClassic ? (byte)32 : (byte)242);
+        Resources["ActivePanelMuted"] = PanelBrush(255, IsClassic ? (byte)73 : (byte)200);
+        Resources["ActivePanelHeading"] = PanelBrush(255, IsClassic ? (byte)39 : (byte)243);
+        Resources["ActivePanelButton"] = IsClassic ? PanelBrush(216, 255) : PanelBrush(102, 88);
+        Resources["ActivePanelField"] = IsClassic ? PanelBrush(203, 255) : PanelBrush(131, 16);
+        Resources["ActivePanelStroke"] = IsClassic ? PanelBrush(100, 128) : PanelBrush(123, 165);
+        Resources["ActivePanelFocus"] = PanelBrush(255, IsClassic ? (byte)78 : (byte)232);
         Resources["ActiveOverviewIcon"] = TryFindResource(IsClassic ? "ClassicNoteIcon" : "NoteAppIcon");
         Resources["ActiveIconGlass"] = FindResource(IsClassic ? "ClassicIconGlass" : "IconGlass");
         Resources["ActiveIconGlyph"] = FindResource(IsClassic ? "ClassicIconGlyph" : "IconGlyph");
@@ -77,6 +88,13 @@ public partial class MainWindow
 
         RenderProfilePicture();
         UpdatePanelVisibility();
+    }
+
+    private static SolidColorBrush PanelBrush(byte alpha, byte shade)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, shade, shade, shade));
+        brush.Freeze();
+        return brush;
     }
 
     private bool SavePreferences(SidebarPreferences value)
