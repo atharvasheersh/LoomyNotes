@@ -286,6 +286,81 @@
             <Setter Property="BorderBrush" Value="{DynamicResource ActivePanelStroke}" />
         </Style>
 
+        <Style x:Key="PanelPicker" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource ActivePanelForeground}" />
+            <Setter Property="Background" Value="{DynamicResource ActivePanelField}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ActivePanelStroke}" />
+            <Setter Property="MinHeight" Value="29" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource ActivePanelForeground}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="Option" Background="Transparent" CornerRadius="5" Padding="7,4">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Option" Property="Background" Value="{DynamicResource ActivePickerSelected}" />
+                                        </Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="Option" Property="Background" Value="{DynamicResource ActivePickerHover}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="PickerFace" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="7" />
+                            <ContentPresenter Margin="8,3,24,3" VerticalAlignment="Center" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" />
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent">
+                                            <Path Data="M 0,0 L 4,4 L 8,0" Margin="0,0,9,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource ActivePanelMuted}" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   VerticalOffset="4" IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <local:GlassSurface Style="{StaticResource GlassPopoutSurface}" CornerRadius="9" Padding="3"
+                                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </local:GlassSurface>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PickerFace" Property="BorderBrush" Value="{DynamicResource ActivePanelMuted}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="PickerFace" Property="BorderBrush" Value="{DynamicResource ActivePanelFocus}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.48" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="EditorField" TargetType="TextBox">
             <Setter Property="FontFamily" Value="{DynamicResource NoteTypeface}" />
             <Setter Property="FontSize" Value="{DynamicResource NoteFontSize}" />
@@ -568,7 +643,7 @@
                             <TextBlock Text="Settings" FontSize="19" FontWeight="SemiBold"
                                        automation:AutomationProperties.HeadingLevel="Level1" />
                             <Label Foreground="{DynamicResource ActivePanelForeground}" Content="_Appearance" Target="{Binding ElementName=AppearanceChoice}" Padding="0" Margin="0,13,0,4" />
-                            <ComboBox x:Name="AppearanceChoice" SelectionChanged="PreferenceChanged"
+                            <ComboBox x:Name="AppearanceChoice" Style="{StaticResource PanelPicker}" SelectionChanged="PreferenceChanged"
                                       automation:AutomationProperties.Name="Appearance" />
 
                             <Grid Margin="0,12,0,0">
@@ -578,19 +653,19 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,8,0">
                                     <Label Foreground="{DynamicResource ActivePanelForeground}" Content="_Typeface" Target="{Binding ElementName=TypefaceChoiceBox}" Padding="0" Margin="0,0,0,4" />
-                                    <ComboBox x:Name="TypefaceChoiceBox" SelectionChanged="PreferenceChanged" DisplayMemberPath="Name"
+                                    <ComboBox x:Name="TypefaceChoiceBox" Style="{StaticResource PanelPicker}" SelectionChanged="PreferenceChanged" DisplayMemberPath="Name"
                                               SelectedValuePath="Name" automation:AutomationProperties.Name="Typeface" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
                                     <Label Foreground="{DynamicResource ActivePanelForeground}" Content="Font si_ze" Target="{Binding ElementName=FontSizeChoice}" Padding="0" Margin="0,0,0,4" />
-                                    <ComboBox x:Name="FontSizeChoice" SelectionChanged="PreferenceChanged"
+                                    <ComboBox x:Name="FontSizeChoice" Style="{StaticResource PanelPicker}" SelectionChanged="PreferenceChanged"
                                               automation:AutomationProperties.Name="Font size" />
                                 </StackPanel>
                             </Grid>
 
                             <CheckBox Foreground="{DynamicResource ActivePanelForeground}" x:Name="SpellCheckChoice" Content="Check spelling" Margin="0,13,0,5"
                                       Checked="PreferenceChanged" Unchecked="PreferenceChanged" />
-                            <ComboBox x:Name="SpellLanguageChoice" DisplayMemberPath="Name" SelectedValuePath="Code"
+                            <ComboBox x:Name="SpellLanguageChoice" Style="{StaticResource PanelPicker}" DisplayMemberPath="Name" SelectedValuePath="Code"
                                       SelectionChanged="PreferenceChanged" automation:AutomationProperties.Name="Spelling language" />
                             <CheckBox Foreground="{DynamicResource ActivePanelForeground}" x:Name="EnterSavesChoice" Content="Enter saves and closes notes" Margin="0,11,0,0"
                                       Checked="PreferenceChanged" Unchecked="PreferenceChanged" />

@@ -75,6 +75,8 @@ public partial class MainWindow
         Resources["ActivePanelField"] = IsClassic ? PanelBrush(203, 255) : PanelBrush(131, 16);
         Resources["ActivePanelStroke"] = IsClassic ? PanelBrush(100, 128) : PanelBrush(123, 165);
         Resources["ActivePanelFocus"] = PanelBrush(255, IsClassic ? (byte)78 : (byte)232);
+        Resources["ActivePickerSelected"] = PanelBrush(59, IsClassic ? (byte)0 : (byte)255);
+        Resources["ActivePickerHover"] = PanelBrush(88, IsClassic ? (byte)0 : (byte)255);
         Resources["ActiveOverviewIcon"] = TryFindResource(IsClassic ? "ClassicNoteIcon" : "NoteAppIcon");
         Resources["ActiveIconGlass"] = FindResource(IsClassic ? "ClassicIconGlass" : "IconGlass");
         Resources["ActiveIconGlyph"] = FindResource(IsClassic ? "ClassicIconGlyph" : "IconGlyph");
