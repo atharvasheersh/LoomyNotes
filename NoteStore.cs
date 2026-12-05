@@ -154,25 +154,27 @@ internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirec
         void WriteBucket(string name, bool completed)
         {
             string folder = Path.Combine(directory, name);
-            string file = Path.Combine(folder, "notes.json");
-            if (!hasNotes)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-                if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
-                    Directory.Delete(folder);
-                return;
-            }
-
-            Directory.CreateDirectory(folder);
             var notes = day.Slots.Select((note, index) => (Note: note, Slot: index + 1))
                 .Where(entry => entry.Note is not null && (entry.Note.CompletedAt is not null) == completed)
                 .Select(entry => new ArchivedNote(entry.Slot, entry.Note!.Title, entry.Note.Details, entry.Note.CompletedAt))
                 .ToArray();
+            if (hasNotes)
+                Directory.CreateDirectory(folder);
+
+            WriteArchive(Path.Combine(folder, "High Priority"), notes.Where(note => note.Slot <= NoteDay.HighlightCount).ToArray());
+            WriteArchive(Path.Combine(folder, "Normal"), notes.Where(note => note.Slot > NoteDay.HighlightCount).ToArray());
+            WriteArchive(folder, notes, keepFolder: hasNotes);
+        }
+
+        void WriteArchive(string folder, ArchivedNote[] notes, bool keepFolder = false)
+        {
+            string file = Path.Combine(folder, "notes.json");
             if (notes.Length == 0)
             {
                 if (File.Exists(file))
                     File.Delete(file);
+                if (!keepFolder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+                    Directory.Delete(folder);
                 return;
             }
 
