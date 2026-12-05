@@ -672,11 +672,19 @@
                             <TextBlock Text="Show or hide" FontWeight="SemiBold" Margin="0,13,0,3" />
                             <TextBlock x:Name="HelpShortcut" Text="Press Alt + Space to show or hide the sidebar."
                                        Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
-                            <TextBlock Text="Use your notes" FontWeight="SemiBold" Margin="0,12,0,3" />
-                            <TextBlock Text="Click a tile to open its note. The first three are High Priority. Enter saves and closes by default. Use Repeat Tomorrow to make a one-day copy."
+                            <TextBlock Text="Write and save notes" FontWeight="SemiBold" Margin="0,12,0,3" />
+                            <TextBlock Text="Click a tile to open its note. The first three are High Priority. Enter saves and closes by default. Shift + Enter adds a line in Details."
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
+                            <TextBlock Text="Add an image" FontWeight="SemiBold" Margin="0,12,0,3" />
+                            <TextBlock Text="Use Attach image to choose a file, Paste image or Ctrl+V for the clipboard, or Draw to make a sketch. A note can contain text, one image, or both."
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
+                            <TextBlock Text="A new image replaces the current one. Use Save PNG to export it."
+                                       Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="Carry a note forward" FontWeight="SemiBold" Margin="0,12,0,3" />
+                            <TextBlock Text="Use Repeat Tomorrow to copy the note and its image to tomorrow only."
                                        Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
                             <TextBlock Text="Find past notes" FontWeight="SemiBold" Margin="0,12,0,3" />
-                            <TextBlock Text="Open Settings, then History. Each date separates finished notes into Done and unfinished notes into Pending."
+                            <TextBlock Text="Choose Open history in Settings. Each date has Done and Pending folders, with High Priority and Normal notes inside."
                                        Foreground="{DynamicResource ActivePanelMuted}" TextWrapping="Wrap" />
                             <Button x:Name="HelpDoneButton" Content="Done" HorizontalAlignment="Left" Margin="0,14,0,0"
                                     Style="{StaticResource PanelButton}" Click="HelpClick" />
