@@ -30,7 +30,7 @@ Use [lumabar](https://github.com/Acadbek/lumabar) as a reference for the **glass
 
 - Show filled-note titles briefly on hover. Enable **Enter saves and closes** by default, with a switch in Settings. Keep **Shift + Enter** for a new line in Details and **Ctrl + Enter** as an explicit save shortcut.
 - Give every note a **Repeat Tomorrow** action with **High Priority** and **Normal** choices. Save one pending copy on the next local date. A second request updates the same copy, and a full group leaves the existing notes intact.
-- Break each day's archive into **Done** and **Pending** status folders. Keep the dated snapshot so existing archives remain readable, and refresh both status folders when opening or moving history.
+- Break each day's archive into **Done** and **Pending** status folders, each with **High Priority** and **Normal** subfolders as needed. Keep the dated snapshot and existing status summaries readable, and refresh the archive views when opening or moving history.
 
 - Put **Settings** on the rail. Include the appearance picker (Modern by default, Classic available), six typefaces and font sizes, and built-in spell checking with a language choice. Put the avatar below the logo and above the seven notes. It opens a local **Profile** page for a name and photo. On Modern, clicking an empty tile opens its compact **Title** and **Details** editor alongside the rail.
 - Put **Save location** and **Open history** in Settings. Copy daily records into a newly selected folder, retain the original history, and detect conflicts before changing the active folder.
@@ -39,14 +39,21 @@ Use [lumabar](https://github.com/Acadbek/lumabar) as a reference for the **glass
 - Save each successful add, edit, completion, reopening, or deletion immediately. Use this folder structure:
 
   ```text
-  %LOCALAPPDATA%\ProductivitySidebar\history\
+  Documents\productivity-sidebar\
     YYYY\
       MM\
         YYYY-MM-DD\
           notes.json
+          Done\
+            High Priority\
+            Normal\
+          Pending\
+            High Priority\
+            Normal\
   ```
 
 - Store the date and all seven ordered slots in `notes.json`. Store each occupied slot’s title, details, and completion timestamp, using `null` for empty slots and for completion timestamps on open notes. **History** should open the archive in File Explorer.
+- Copy history from the former Local App Data default when upgrading and retain the source. Honor existing custom save locations.
 - Create the dated file only after the first note is saved. If every note for a day is deleted, remove that day’s file and prune empty folders. Days with no saved notes should leave no log.
 - Write changes to a temporary file in the same folder, then replace the saved file after the write succeeds. If reading or writing fails, show a clear error and preserve the existing data. The app should work offline with no account.
 

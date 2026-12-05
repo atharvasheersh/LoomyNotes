@@ -4,11 +4,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ProductivitySidebar;
 
 internal sealed record StickyNote(string Title, string Details, DateTimeOffset? CompletedAt,
-    Guid? Id = null, Guid? RepeatedFrom = null);
+    Guid? Id = null, Guid? RepeatedFrom = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? ImagePng = null);
 
 internal sealed class HistoryConflictException(string message) : IOException(message);
 
@@ -42,20 +44,43 @@ internal sealed record NoteDay(DateOnly Date, StickyNote?[] Slots)
     }
 }
 
-internal sealed class NoteStore(string dataDirectory)
+internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirectory)
 {
-    private sealed record ArchivedNote(int Slot, string Title, string Details, DateTimeOffset? CompletedAt);
+    private sealed record ArchivedNote(int Slot, string Title, string Details, DateTimeOffset? CompletedAt,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? ImagePng);
     private sealed record StatusArchive(DateOnly Date, ArchivedNote[] Notes);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
+    public NoteStore(string dataDirectory) : this(dataDirectory, Path.Combine(dataDirectory, "history")) { }
+
     public string DataDirectory { get; } = Path.GetFullPath(dataDirectory);
-    public string HistoryDirectory { get; private set; } = Path.Combine(Path.GetFullPath(dataDirectory), "history");
+    public string HistoryDirectory { get; private set; } = NormalizeFolder(defaultHistoryDirectory);
+    private string DefaultHistoryDirectory { get; } = NormalizeFolder(defaultHistoryDirectory);
+    private string LegacyHistoryDirectory => Path.Combine(DataDirectory, "history");
+    private string MigrationMarker => Path.Combine(DataDirectory, "documents-history-migrated");
 
     public string ResolveHistoryDirectory(string? folder) =>
-        folder is null ? Path.Combine(DataDirectory, "history") : Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        folder is null ? DefaultHistoryDirectory : NormalizeFolder(folder);
 
     public void UseHistoryDirectory(string? folder) => HistoryDirectory = ResolveHistoryDirectory(folder);
+
+    public void OpenHistoryDirectory(string? folder)
+    {
+        if (folder is null && UsesNewDefault && Directory.Exists(LegacyHistoryDirectory) && !File.Exists(MigrationMarker))
+        {
+            HistoryDirectory = LegacyHistoryDirectory;
+            CopyHistoryTo(DefaultHistoryDirectory);
+        }
+
+        UseHistoryDirectory(folder);
+    }
+
+    private bool UsesNewDefault => !SamePath(DefaultHistoryDirectory, LegacyHistoryDirectory);
+
+    private static string NormalizeFolder(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+
+    private static bool SamePath(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
     public NoteDay Load(DateOnly date)
     {
@@ -65,8 +90,10 @@ internal sealed class NoteStore(string dataDirectory)
             var day = JsonSerializer.Deserialize<NoteDay>(input, JsonOptions);
             if (day is null || day.Date != date || day.Slots?.Length != NoteDay.SlotCount ||
                 day.Slots.Any(note => note is not null &&
-                    (string.IsNullOrWhiteSpace(note.Title) || note.Title.Length > NoteDay.MaxTitleLength ||
-                     note.Details is null || note.Details.Length > NoteDay.MaxDetailsLength)))
+                    (note.Title is null || note.Title.Length > NoteDay.MaxTitleLength ||
+                     note.Details is null || note.Details.Length > NoteDay.MaxDetailsLength ||
+                     (note.ImagePng is null ? string.IsNullOrWhiteSpace(note.Title) && string.IsNullOrWhiteSpace(note.Details)
+                         : !NoteImage.IsPng(note.ImagePng)))))
             {
                 throw new InvalidDataException("The daily notes file has an invalid format.");
             }
@@ -132,25 +159,27 @@ internal sealed class NoteStore(string dataDirectory)
         void WriteBucket(string name, bool completed)
         {
             string folder = Path.Combine(directory, name);
-            string file = Path.Combine(folder, "notes.json");
-            if (!hasNotes)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-                if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
-                    Directory.Delete(folder);
-                return;
-            }
-
-            Directory.CreateDirectory(folder);
             var notes = day.Slots.Select((note, index) => (Note: note, Slot: index + 1))
                 .Where(entry => entry.Note is not null && (entry.Note.CompletedAt is not null) == completed)
-                .Select(entry => new ArchivedNote(entry.Slot, entry.Note!.Title, entry.Note.Details, entry.Note.CompletedAt))
+                .Select(entry => new ArchivedNote(entry.Slot, entry.Note!.Title, entry.Note.Details, entry.Note.CompletedAt, entry.Note.ImagePng))
                 .ToArray();
+            if (hasNotes)
+                Directory.CreateDirectory(folder);
+
+            WriteArchive(Path.Combine(folder, "High Priority"), notes.Where(note => note.Slot <= NoteDay.HighlightCount).ToArray());
+            WriteArchive(Path.Combine(folder, "Normal"), notes.Where(note => note.Slot > NoteDay.HighlightCount).ToArray());
+            WriteArchive(folder, notes, keepFolder: hasNotes);
+        }
+
+        void WriteArchive(string folder, ArchivedNote[] notes, bool keepFolder = false)
+        {
+            string file = Path.Combine(folder, "notes.json");
             if (notes.Length == 0)
             {
                 if (File.Exists(file))
                     File.Delete(file);
+                if (!keepFolder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+                    Directory.Delete(folder);
                 return;
             }
 
@@ -164,7 +193,7 @@ internal sealed class NoteStore(string dataDirectory)
 
     public void CopyHistoryTo(string destination)
     {
-        if (string.Equals(HistoryDirectory, destination, StringComparison.OrdinalIgnoreCase))
+        if (SamePath(HistoryDirectory, destination))
             return;
 
         Directory.CreateDirectory(destination);
@@ -187,11 +216,13 @@ internal sealed class NoteStore(string dataDirectory)
             }, overwrite: false);
         }
 
-        var destinationStore = new NoteStore(DataDirectory);
-        destinationStore.UseHistoryDirectory(destination);
+        var destinationStore = new NoteStore(DataDirectory, destination);
         destinationStore.RebuildStatusFolders();
 
-        // The archive remains usable from its old folder even if a copy or a preference write fails.
+        // A retained legacy copy must not restore notes deleted from the new default on a later launch.
+        if (UsesNewDefault && SamePath(destination, DefaultHistoryDirectory) &&
+            Directory.Exists(LegacyHistoryDirectory) && !File.Exists(MigrationMarker))
+            LocalFiles.WriteAtomic(MigrationMarker, _ => { });
     }
 
     private IEnumerable<(DateOnly Date, string File)> EnumerateDays()

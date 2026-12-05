@@ -42,7 +42,12 @@ public partial class App : Application
 
         var dataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProductivitySidebar");
-        var sidebar = new MainWindow(new NoteStore(dataDirectory));
+        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments,
+            Environment.SpecialFolderOption.DoNotVerify);
+        if (string.IsNullOrEmpty(documents))
+            documents = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents");
+        string defaultHistory = Path.Combine(documents, "productivity-sidebar");
+        var sidebar = new MainWindow(new NoteStore(dataDirectory, defaultHistory));
         MainWindow = sidebar;
         sidebar.Closing += (_, args) =>
         {
