@@ -25,13 +25,20 @@ public partial class MainWindow
 
         try
         {
-            var saved = _settingsStore.Load();
-            _store.UseHistoryDirectory(saved.SaveFolder);
-            _preferences = saved;
+            _preferences = _settingsStore.Load();
         }
         catch (Exception error) when (IsStorageError(error) || error is ArgumentException)
         {
             SetSettingsStatus("The saved settings could not be read. Using defaults.");
+        }
+
+        try
+        {
+            _store.OpenHistoryDirectory(_preferences.SaveFolder);
+        }
+        catch (Exception error) when (IsStorageError(error) || error is ArgumentException)
+        {
+            SetSettingsStatus("The notes folder could not be switched. Your previous save location is still in use.");
         }
 
         ApplyPreferences();

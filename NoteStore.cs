@@ -42,20 +42,42 @@ internal sealed record NoteDay(DateOnly Date, StickyNote?[] Slots)
     }
 }
 
-internal sealed class NoteStore(string dataDirectory)
+internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirectory)
 {
     private sealed record ArchivedNote(int Slot, string Title, string Details, DateTimeOffset? CompletedAt);
     private sealed record StatusArchive(DateOnly Date, ArchivedNote[] Notes);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
+    public NoteStore(string dataDirectory) : this(dataDirectory, Path.Combine(dataDirectory, "history")) { }
+
     public string DataDirectory { get; } = Path.GetFullPath(dataDirectory);
-    public string HistoryDirectory { get; private set; } = Path.Combine(Path.GetFullPath(dataDirectory), "history");
+    public string HistoryDirectory { get; private set; } = NormalizeFolder(defaultHistoryDirectory);
+    private string DefaultHistoryDirectory { get; } = NormalizeFolder(defaultHistoryDirectory);
+    private string LegacyHistoryDirectory => Path.Combine(DataDirectory, "history");
+    private string MigrationMarker => Path.Combine(DataDirectory, "documents-history-migrated");
 
     public string ResolveHistoryDirectory(string? folder) =>
-        folder is null ? Path.Combine(DataDirectory, "history") : Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        folder is null ? DefaultHistoryDirectory : NormalizeFolder(folder);
 
     public void UseHistoryDirectory(string? folder) => HistoryDirectory = ResolveHistoryDirectory(folder);
+
+    public void OpenHistoryDirectory(string? folder)
+    {
+        if (folder is null && UsesNewDefault && Directory.Exists(LegacyHistoryDirectory) && !File.Exists(MigrationMarker))
+        {
+            HistoryDirectory = LegacyHistoryDirectory;
+            CopyHistoryTo(DefaultHistoryDirectory);
+        }
+
+        UseHistoryDirectory(folder);
+    }
+
+    private bool UsesNewDefault => !SamePath(DefaultHistoryDirectory, LegacyHistoryDirectory);
+
+    private static string NormalizeFolder(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+
+    private static bool SamePath(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
     public NoteDay Load(DateOnly date)
     {
@@ -164,7 +186,7 @@ internal sealed class NoteStore(string dataDirectory)
 
     public void CopyHistoryTo(string destination)
     {
-        if (string.Equals(HistoryDirectory, destination, StringComparison.OrdinalIgnoreCase))
+        if (SamePath(HistoryDirectory, destination))
             return;
 
         Directory.CreateDirectory(destination);
@@ -187,11 +209,13 @@ internal sealed class NoteStore(string dataDirectory)
             }, overwrite: false);
         }
 
-        var destinationStore = new NoteStore(DataDirectory);
-        destinationStore.UseHistoryDirectory(destination);
+        var destinationStore = new NoteStore(DataDirectory, destination);
         destinationStore.RebuildStatusFolders();
 
-        // The archive remains usable from its old folder even if a copy or a preference write fails.
+        // A retained legacy copy must not restore notes deleted from the new default on a later launch.
+        if (UsesNewDefault && SamePath(destination, DefaultHistoryDirectory) &&
+            Directory.Exists(LegacyHistoryDirectory) && !File.Exists(MigrationMarker))
+            LocalFiles.WriteAtomic(MigrationMarker, _ => { });
     }
 
     private IEnumerable<(DateOnly Date, string File)> EnumerateDays()
