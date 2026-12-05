@@ -552,6 +552,7 @@ public partial class MainWindow : Window
         EditorPriority.Visibility = IsHighlightEditor ? Visibility.Visible : Visibility.Collapsed;
         TitleField.Text = note?.Title ?? "";
         DetailsField.Text = note?.Details ?? "";
+        ShowNoteImage(note?.ImagePng);
         DeleteButton.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
         CompleteButton.Visibility = DeleteButton.Visibility;
         CompleteButton.Content = note?.CompletedAt is null ? "Mark done" : "Reopen";
@@ -582,6 +583,8 @@ public partial class MainWindow : Window
         UpdatePanelVisibility();
         TitleField.Clear();
         DetailsField.Clear();
+        CloseDrawing(focus: false);
+        ShowNoteImage(null);
         UpdateDockWidth();
         if (IsActive)
             _editorOpener?.Focus();
@@ -593,16 +596,23 @@ public partial class MainWindow : Window
         if (_editingSlot is not int slot || _day is not { } day || !RefreshDate() || _editingSlot is null)
             return null;
 
-        string title = string.Join(' ', TitleField.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
-        if (title.Length == 0)
+        if (DrawingOpen)
         {
-            SetStatus("Enter a title to save this note.");
+            SetAttachmentStatus("Use or cancel the drawing before saving the note.");
+            return null;
+        }
+
+        string title = string.Join(' ', TitleField.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+        string details = DetailsField.Text.Trim();
+        if (title.Length == 0 && details.Length == 0 && _editorImage is null)
+        {
+            SetStatus("Add text or an image to save this note.");
             TitleField.Focus();
             return null;
         }
 
         var existing = day.Slots[slot];
-        var note = new StickyNote(title, DetailsField.Text.Trim(), existing?.CompletedAt, _editorNoteId, existing?.RepeatedFrom);
+        var note = new StickyNote(title, details, existing?.CompletedAt, _editorNoteId, existing?.RepeatedFrom, _editorImage);
         return (day, slot, note);
     }
 
@@ -773,6 +783,8 @@ public partial class MainWindow : Window
                 CloseProfile();
             else if (_helpOpen)
                 CloseHelp();
+            else if (_editingSlot.HasValue && DrawingOpen)
+                CloseDrawing();
             else if (_editingSlot.HasValue)
                 CancelClick(sender, e);
             else if (_overviewOpen)
@@ -783,6 +795,10 @@ public partial class MainWindow : Window
             else
                 HideSidebar();
             e.Handled = true;
+        }
+        else if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && Editor.IsVisible)
+        {
+            e.Handled = TryPasteNoteImage();
         }
         else if (e.Key == Key.Enter && _profileOpen && ProfileNameField.IsFocused && Keyboard.Modifiers == ModifierKeys.None)
         {

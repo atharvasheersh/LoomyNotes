@@ -4,11 +4,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ProductivitySidebar;
 
 internal sealed record StickyNote(string Title, string Details, DateTimeOffset? CompletedAt,
-    Guid? Id = null, Guid? RepeatedFrom = null);
+    Guid? Id = null, Guid? RepeatedFrom = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? ImagePng = null);
 
 internal sealed class HistoryConflictException(string message) : IOException(message);
 
@@ -44,7 +46,8 @@ internal sealed record NoteDay(DateOnly Date, StickyNote?[] Slots)
 
 internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirectory)
 {
-    private sealed record ArchivedNote(int Slot, string Title, string Details, DateTimeOffset? CompletedAt);
+    private sealed record ArchivedNote(int Slot, string Title, string Details, DateTimeOffset? CompletedAt,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? ImagePng);
     private sealed record StatusArchive(DateOnly Date, ArchivedNote[] Notes);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -87,8 +90,10 @@ internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirec
             var day = JsonSerializer.Deserialize<NoteDay>(input, JsonOptions);
             if (day is null || day.Date != date || day.Slots?.Length != NoteDay.SlotCount ||
                 day.Slots.Any(note => note is not null &&
-                    (string.IsNullOrWhiteSpace(note.Title) || note.Title.Length > NoteDay.MaxTitleLength ||
-                     note.Details is null || note.Details.Length > NoteDay.MaxDetailsLength)))
+                    (note.Title is null || note.Title.Length > NoteDay.MaxTitleLength ||
+                     note.Details is null || note.Details.Length > NoteDay.MaxDetailsLength ||
+                     (note.ImagePng is null ? string.IsNullOrWhiteSpace(note.Title) && string.IsNullOrWhiteSpace(note.Details)
+                         : !NoteImage.IsPng(note.ImagePng)))))
             {
                 throw new InvalidDataException("The daily notes file has an invalid format.");
             }
@@ -156,7 +161,7 @@ internal sealed class NoteStore(string dataDirectory, string defaultHistoryDirec
             string folder = Path.Combine(directory, name);
             var notes = day.Slots.Select((note, index) => (Note: note, Slot: index + 1))
                 .Where(entry => entry.Note is not null && (entry.Note.CompletedAt is not null) == completed)
-                .Select(entry => new ArchivedNote(entry.Slot, entry.Note!.Title, entry.Note.Details, entry.Note.CompletedAt))
+                .Select(entry => new ArchivedNote(entry.Slot, entry.Note!.Title, entry.Note.Details, entry.Note.CompletedAt, entry.Note.ImagePng))
                 .ToArray();
             if (hasNotes)
                 Directory.CreateDirectory(folder);

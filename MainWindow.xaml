@@ -123,13 +123,13 @@
         <DataTemplate x:Key="NotePreviewTemplate">
             <StackPanel MaxWidth="218" TextElement.Foreground="{DynamicResource ActivePanelForeground}">
                 <TextBlock Text="{Binding TitlePreview}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding DetailsPreview}" Foreground="{DynamicResource ActivePanelMuted}" FontSize="12" TextWrapping="Wrap"
+                <TextBlock Text="{Binding PreviewBody}" Foreground="{DynamicResource ActivePanelMuted}" FontSize="12" TextWrapping="Wrap"
                            TextTrimming="CharacterEllipsis" LineStackingStrategy="BlockLineHeight" LineHeight="15" MaxHeight="45"
                            Margin="0,4,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding DetailsPreview}" Value="">
+                                <DataTrigger Binding="{Binding PreviewBody}" Value="">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -593,6 +593,52 @@
                             <TextBox x:Name="DetailsField" Height="103" Style="{StaticResource EditorField}"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      automation:AutomationProperties.AutomationId="NoteDetails" />
+                            <WrapPanel x:Name="AttachmentTools" Margin="0,12,0,0">
+                                <Button x:Name="PasteImageButton" Content="Paste image" Click="PasteImageClick"
+                                        Style="{StaticResource PanelButton}" Margin="0,0,6,4"
+                                        ToolTip="Paste an image from the clipboard (Ctrl+V)" />
+                                <Button x:Name="StartDrawingButton" Content="Draw" Click="StartDrawingClick"
+                                        Style="{StaticResource PanelButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <Border x:Name="ImageFrame" Visibility="Collapsed" CornerRadius="9" Margin="0,5,0,0" Padding="5"
+                                    Background="{DynamicResource ActivePanelField}" BorderBrush="{DynamicResource ActivePanelStroke}" BorderThickness="1">
+                                <Image x:Name="ImagePreview" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="170"
+                                       automation:AutomationProperties.Name="Attached image" />
+                            </Border>
+                            <WrapPanel x:Name="ImageActions" Visibility="Collapsed" Margin="0,5,0,0">
+                                <Button Content="Save PNG" Click="ExportImageClick" Style="{StaticResource PanelButton}" Margin="0,0,6,4" />
+                                <Button Content="Remove image" Click="RemoveImageClick" Style="{StaticResource PanelButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <StackPanel x:Name="DrawingPanel" Visibility="Collapsed" Margin="0,7,0,0">
+                                <Border CornerRadius="9" Padding="3" Background="{DynamicResource ActivePanelField}"
+                                        BorderBrush="{DynamicResource ActivePanelStroke}" BorderThickness="1">
+                                    <InkCanvas x:Name="DrawingBoard" Height="230" Background="White" ClipToBounds="True"
+                                               automation:AutomationProperties.Name="Note drawing canvas">
+                                        <InkCanvas.DefaultDrawingAttributes>
+                                            <DrawingAttributes Color="#FF252525" Width="3" Height="3" />
+                                        </InkCanvas.DefaultDrawingAttributes>
+                                        <InkCanvas.Style>
+                                            <Style TargetType="InkCanvas">
+                                                <Setter Property="EditingMode" Value="Ink" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=EraseDrawingChoice}" Value="True">
+                                                        <Setter Property="EditingMode" Value="EraseByPoint" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </InkCanvas.Style>
+                                    </InkCanvas>
+                                </Border>
+                                <CheckBox x:Name="EraseDrawingChoice" Content="Eraser" Margin="1,8,0,5"
+                                          Foreground="{DynamicResource ActivePanelForeground}" />
+                                <WrapPanel>
+                                    <Button Content="Use drawing" Click="UseDrawingClick" Style="{StaticResource PanelButton}" Margin="0,0,6,4" />
+                                    <Button Content="Clear" Click="ClearDrawingClick" Style="{StaticResource PanelButton}" Margin="0,0,6,4" />
+                                    <Button Content="Cancel drawing" Click="CancelDrawingClick" Style="{StaticResource PanelButton}" Margin="0,0,0,4" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <TextBlock x:Name="AttachmentStatus" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,5,0,0"
+                                       Foreground="{DynamicResource ActivePanelMuted}" automation:AutomationProperties.LiveSetting="Polite" />
                             <WrapPanel Margin="0,14,0,0">
                                 <Button Content="_Save" Click="SaveClick" Style="{StaticResource ActionButton}" Margin="0,0,6,5"
                                         Background="#FF303030" BorderBrush="#FF303030" />

@@ -36,16 +36,19 @@ internal sealed class SlotView(int index) : INotifyPropertyChanged
     private int SlotNumber => IsHighlight ? Index + 1 : Index - NoteDay.HighlightCount + 1;
 
     public int Index { get; } = index;
-    public string Label => _note?.Title ?? "Add Note";
-    public string? TitlePreview => _note?.Title;
+    public string Label => TitlePreview ?? "Add Note";
+    public string? TitlePreview => _note is null ? null : !string.IsNullOrWhiteSpace(_note.Title) ? _note.Title
+        : !string.IsNullOrWhiteSpace(_note.Details) ? DetailsPreview : "Image note";
     public bool HasNote => _note is not null;
     public string DetailsPreview => MakeDetailsPreview(_note?.Details);
+    public string PreviewBody => _note is null ? "" : !string.IsNullOrWhiteSpace(_note.Title) && DetailsPreview.Length > 0
+        ? DetailsPreview : _note.ImagePng is not null ? "1 image" : "";
     private string CompletionLabel => IsDone ? "Mark open" : "Complete";
     public string ActionLabel => _note is null ? $"Add {Name} {SlotNumber}"
-        : $"{(IsHighlight ? "Open high-priority note" : CompletionLabel)}: {_note.Title}";
-    public string RailActionLabel => _note is null ? $"Dock: {ActionLabel}" : $"Dock: Open {Name}: {_note.Title}";
+        : $"{(IsHighlight ? "Open high-priority note" : CompletionLabel)}: {Label}";
+    public string RailActionLabel => _note is null ? $"Dock: {ActionLabel}" : $"Dock: Open {Name}: {Label}";
     public string SecondaryAction => IsHighlight ? CompletionLabel : "Edit";
-    public string SecondaryLabel => $"{SecondaryAction}: {_note?.Title}";
+    public string SecondaryLabel => $"{SecondaryAction}: {TitlePreview}";
     public Geometry SecondaryIcon => IsHighlight ? (IsDone ? Reopen : Check) : Pencil;
     public Visibility SecondaryVisibility => _note is null ? Visibility.Collapsed : Visibility.Visible;
     public Brush Fill => _classic && IsHighlight ? ClassicPriorityFill
