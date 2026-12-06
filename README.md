@@ -1,38 +1,39 @@
 # LoomyNotes
 
-A Windows sidebar for daily priorities, quick notes, and sketches. The three silver tiles are for high-priority notes inspired by the daily Highlight practice in *Make Time*. The four space-grey tiles are for regular notes.
+LoomyNotes is a Windows sidebar for daily priorities, quick notes, and sketches. It gives each day **three priority slots** for what matters most and **four regular slots** for smaller tasks and ideas. The layout adapts Jake Knapp and John Zeratsky’s daily Highlight idea from *Make Time*.
+
+## Download
+
+Download the self-contained Windows x64 executable and run it. The **v1.0.0** download was published under the original name, **Productivity Sidebar**. To build the current LoomyNotes-branded executable, follow the source instructions below. [GitHub release](https://github.com/atharvasheersh/Productivity-SideBar/releases/tag/v1.0.0)
 
 ## Daily workflow
 
-1. Launch the app. The 86-unit glass rail sits at the right edge with curved caps, a reflective rim, and recessed grayscale tiles. Systems that support acrylic show the desktop softly blurred. Hover over a note icon to make it bounce, or use the wheel to glide the magnification between notes, one per notch. A dot indicates a saved note, and a dim dot indicates a completed one.
-2. Hover over a filled tile for a short preview of its title and details. Click a rail icon to open its editor, then press **Enter** to save and close it. You can switch this off in Settings. **Shift + Enter** adds a line in Details, and **Ctrl + Enter** saves regardless of the setting. **Repeat Tomorrow** makes a one-day pending copy in either a High Priority or Normal slot.
-3. Click the note icon at the top only when you want the complete overview. From there, a regular note's card toggles its completion status and its pencil opens the editor.
-4. Press **Alt + Space** anywhere in Windows to toggle the sidebar. If another app has already registered it, the sidebar tries **Ctrl + Alt + L**. Click **?** at the bottom right for the active shortcut and quick instructions on saving notes, drawing, pasting images, and finding history. **Esc** closes the drawing canvas, Help, or the note editor before hiding the sidebar.
-5. Use the bottom-right gear for **Settings**. Choose Modern or Classic, select a typeface and font size, change the spelling language, or turn spell check off. Use **Open history** there to browse past notes. Click the avatar below the logo to open **Profile** and save a name and photo. The sidebar stays available in the system tray while hidden.
-6. In the note editor, use **Attach image** to choose a file, or **Paste image** or **Ctrl+V** to use a clipboard image. Choose **Draw** to sketch with a mouse, pen, or touch, then select **Use drawing** to attach it. A note can contain text, one image, or both. Adding a different image replaces the current attachment. Use **Save PNG** to export it as a file.
+1. Press **Alt + Space** to show or hide the sidebar. If the shortcut is already in use, LoomyNotes tries **Ctrl + Alt + L**. Open **?** to see the active shortcut and the quick guide.
+2. Click a tile to open its editor or hover over a filled tile for a preview. The top three slots are high priority. Scroll over the rail to glide between notes, one per notch.
+3. Use **Attach image** to select a file, **Paste image** or **Ctrl+V** to use the clipboard, or **Draw → Use drawing** to attach a sketch. A note can contain text, one image, or both. **Save PNG** exports the attachment.
+4. Press **Enter** to save and close by default. **Shift + Enter** adds a line in Details, and **Ctrl + Enter** saves even when Enter-to-save is off. Use **Mark done** to complete a note or **Repeat Tomorrow** to copy it and its attachment to the next day.
+5. Open the gear for **Settings** to choose the Modern or Classic appearance, adjust the font or spell check, change the save folder, or open history. Click the avatar to edit your local profile.
 
 ## Local storage
 
-Saved notes default to `Documents\productivity-sidebar\YYYY\MM\YYYY-MM-DD\notes.json` under your Windows user account. The app copies history from the previous default in Local App Data on first launch and retains the source files. If you already chose a custom folder, the app keeps using it. Open **Settings → Save location** to choose a folder or switch to the new default with **Use default**. A conflict between daily files keeps the active folder in use. Settings and the profile picture are stored separately in Local App Data.
+Notes are stored as local JSON under `Documents\productivity-sidebar\YYYY\MM\YYYY-MM-DD\notes.json` by default. **Settings → Save location** lets you choose another folder. LoomyNotes uses the same data locations as Productivity Sidebar, so existing notes, profiles, and settings are available after the rename.
 
-The board switches to the new day using your Windows local date. Each dated folder contains **Done** and **Pending** archives. Inside each, **High Priority** holds notes from slots 1–3 and **Normal** holds notes from slots 4–7. A priority folder appears when it contains a note, for example `YYYY\MM\YYYY-MM-DD\Pending\High Priority\notes.json`. Image attachments are saved as PNG data in the dated snapshot and its archive views. **Repeat Tomorrow** copies the image along with the text. An untouched day creates no file. Deleting the last note removes that day's files and any resulting empty folders.
+Each saved date has **Done** and **Pending** archives with **High Priority** and **Normal** subfolders as needed. Image attachments are stored as PNG data. A day with no saved notes leaves no log.
 
-## Build and run
+## Build from source
 
-Install the [.NET 10 SDK for Windows](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then run these commands from the repository root.
+Install the .NET 10 SDK for Windows, then run the command from the repository root. [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 ```powershell
 dotnet run --project .\LoomyNotes.csproj
 ```
 
-To create a self-contained 64-bit Windows app, publish the project and run `artifacts\win-x64\LoomyNotes.exe`.
+This command publishes a self-contained Windows x64 executable.
 
 ```powershell
 dotnet publish .\LoomyNotes.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o .\artifacts\win-x64
 ```
 
-Use `win-arm64` in place of `win-x64` for a native ARM64 build. The published executable carries the .NET runtime with it.
+Run `artifacts\win-x64\LoomyNotes.exe`. Use `win-arm64` as the runtime identifier for an ARM64 build.
 
-## Project prompt
-
-The reusable [build prompt](BUILD_PROMPT.md) specifies the behavior, design, file layout and acceptance checks.
+The [build prompt](BUILD_PROMPT.md) documents the design and behavior.
