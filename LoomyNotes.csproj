@@ -8,6 +8,6 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Sidebar.ico</ApplicationIcon>
-    <Product>Productivity Sidebar</Product>
+    <Product>LoomyNotes</Product>
   </PropertyGroup>
 </Project>

@@ -1,6 +1,6 @@
-# Build prompt for Productivity Sidebar
+# Build prompt for LoomyNotes
 
-Build a native Windows 10 and 11 app called **Productivity Sidebar**. It should give me one place to capture seven things for today, with three high-priority slots for the work I want to tackle first. The workflow is inspired by the Highlight practice in *Make Time*, adapted to three daily priorities.
+Build a native Windows 10 and 11 app called **LoomyNotes**. It should give me one place to capture seven things for today, with three high-priority slots for the work I want to tackle first. The workflow is inspired by the Highlight practice in *Make Time*, adapted to three daily priorities.
 
 ## Desktop behavior
 
@@ -20,7 +20,7 @@ Build a native Windows 10 and 11 app called **Productivity Sidebar**. It should 
 
 ## Visual design
 
-Use [lumabar](https://github.com/Acadbek/lumabar) as a reference for the **glass material and desktop polish**. Give Productivity Sidebar its own vertical layout, card design, typography, and motion.
+Use [lumabar](https://github.com/Acadbek/lumabar) as a reference for the **glass material and desktop polish**. Give LoomyNotes its own vertical layout, card design, typography, and motion.
 
 - Use color-neutral glass with a light reflective edge, grayscale icons, and softly blurred backdrop color where Windows supports acrylic. Let the desktop show through. Curve the rail's top and bottom caps and leave a small screen-edge gap so both caps are visible. Give the tiles rounded corners and use a pale backing for text in the open editor and overview.
 - Distinguish the three high-priority notes through grouping and border emphasis. Keep the overview header to Today and the date, with History and the shortcut in the footer.

@@ -72,7 +72,7 @@ public partial class App : Application
         _tray = new Forms.NotifyIcon
         {
             Icon = _trayIcon ?? SystemIcons.Application,
-            Text = "Productivity Sidebar",
+            Text = "LoomyNotes",
             ContextMenuStrip = menu,
             Visible = true
         };

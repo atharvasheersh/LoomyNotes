@@ -1,6 +1,6 @@
-# Productivity Sidebar Modern
+# LoomyNotes
 
-A Windows desktop dock for seven daily sticky notes. The three silver tiles are for high-priority notes inspired by the daily Highlight practice in *Make Time*. The four space-grey tiles are for regular notes.
+A Windows sidebar for daily priorities, quick notes, and sketches. The three silver tiles are for high-priority notes inspired by the daily Highlight practice in *Make Time*. The four space-grey tiles are for regular notes.
 
 ## Daily workflow
 
@@ -22,13 +22,13 @@ The board switches to the new day using your Windows local date. Each dated fold
 Install the [.NET 10 SDK for Windows](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then run these commands from the repository root.
 
 ```powershell
-dotnet run --project .\ProductivitySidebar.csproj
+dotnet run --project .\LoomyNotes.csproj
 ```
 
-To create a self-contained 64-bit Windows app, publish the project and run `artifacts\win-x64\ProductivitySidebar.exe`.
+To create a self-contained 64-bit Windows app, publish the project and run `artifacts\win-x64\LoomyNotes.exe`.
 
 ```powershell
-dotnet publish .\ProductivitySidebar.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o .\artifacts\win-x64
+dotnet publish .\LoomyNotes.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o .\artifacts\win-x64
 ```
 
 Use `win-arm64` in place of `win-x64` for a native ARM64 build. The published executable carries the .NET runtime with it.
