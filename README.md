@@ -4,7 +4,9 @@ LoomyNotes is a Windows sidebar for daily priorities, quick notes, and sketches.
 
 ## Download
 
-Download the self-contained Windows x64 executable and run it. The **v1.0.0** download was published under the original name, **Productivity Sidebar**. To build the current LoomyNotes-branded executable, follow the source instructions below. [GitHub release](https://github.com/atharvasheersh/Productivity-SideBar/releases/tag/v1.0.0)
+Download the Windows x64 MSI and run it. Setup shows the MIT license, lets you choose an installation folder, and adds a Start menu shortcut. The installer includes the .NET runtime. [Download LoomyNotes for Windows](https://github.com/atharvasheersh/LoomyNotes/releases/download/v1.0.0/LoomyNotes-1.0.0-win-x64.msi)
+
+The release page also has the original portable **Productivity Sidebar** executable. [Release notes and all downloads](https://github.com/atharvasheersh/LoomyNotes/releases/tag/v1.0.0)
 
 ## Daily workflow
 
