@@ -1,0 +1,12 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>LoomyNotes-$(AppVersion)-win-x64</OutputName>
+    <!-- ICE91 checks a per-machine scenario. This package only installs per user. -->
+    <SuppressIces>ICE91</SuppressIces>
+    <DefineConstants>AppVersion=$(AppVersion);AppExecutable=$(AppExecutable);AppIcon=$(AppIcon);LicenseText=$(LicenseText);LicenseRtf=$(LicenseRtf);RuntimeNotices=$(RuntimeNotices)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

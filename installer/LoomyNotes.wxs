@@ -1,0 +1,54 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="LoomyNotes"
+           Manufacturer="Atharva Sheersh Pandey"
+           Version="$(var.AppVersion)"
+           UpgradeCode="acfb4412-c5e3-4ada-b8c2-a29de2657db9"
+           Scope="perUser"
+           InstallerVersion="500">
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of LoomyNotes is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="mszip" />
+
+    <Icon Id="LoomyNotesIcon" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="LoomyNotesIcon" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+
+    <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindInstallFolder" Root="HKCU" Key="Software\LoomyNotes\Installer"
+                      Name="InstallFolder" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" Before="CostFinalize"
+                 Sequence="both" Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="LoomyNotes">
+          <Component Id="AppFiles" Guid="03a0bcab-5d4c-4e23-aa42-dc030a108031" Bitness="always64">
+            <File Id="LoomyNotesExe" Source="$(var.AppExecutable)" Name="LoomyNotes.exe" />
+            <File Id="AppLicense" Source="$(var.LicenseText)" Name="LICENSE.txt" />
+            <File Id="DotNetNotices" Source="$(var.RuntimeNotices)" Name="DOTNET-NOTICES.txt" />
+            <RegistryValue Root="HKCU" Key="Software\LoomyNotes\Installer" Name="InstallFolder"
+                           Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+            <Shortcut Id="LoomyNotesShortcut" Directory="LoomyNotesStartMenu" Name="LoomyNotes"
+                      Description="Daily priorities, quick notes, and sketches"
+                      Target="[#LoomyNotesExe]" WorkingDirectory="INSTALLFOLDER" Icon="LoomyNotesIcon" />
+            <RemoveFolder Id="RemoveStartMenuFolder" Directory="LoomyNotesStartMenu" On="uninstall" />
+            <RemoveFolder Id="RemoveAppFolder" On="uninstall" />
+            <RemoveFolder Id="RemoveUserProgramsFolder" Directory="UserPrograms" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="LoomyNotesStartMenu" Name="LoomyNotes" />
+    </StandardDirectory>
+
+    <Feature Id="LoomyNotesFeature" Title="LoomyNotes" Level="1">
+      <ComponentRef Id="AppFiles" />
+    </Feature>
+  </Package>
+</Wix>

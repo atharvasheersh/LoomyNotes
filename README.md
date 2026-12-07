@@ -36,4 +36,14 @@ dotnet publish .\LoomyNotes.csproj -c Release -r win-x64 --self-contained true -
 
 Run `artifacts\win-x64\LoomyNotes.exe`. Use `win-arm64` as the runtime identifier for an ARM64 build.
 
+## Build the Windows installer
+
+Run this from the repository root with the .NET 10 SDK installed.
+
+```powershell
+.\installer\Build-Installer.ps1 -Version 1.0.0
+```
+
+The Windows x64 MSI is written to `artifacts\installer-win-x64`. Setup displays the MIT license and lets you choose the app’s installation folder. It defaults to `%LOCALAPPDATA%\Programs\LoomyNotes` for your Windows account and adds a Start menu shortcut. Uninstall through **Settings → Apps → Installed apps**. Manage note storage separately under **LoomyNotes → Settings → Save location**.
+
 The [build prompt](BUILD_PROMPT.md) documents the design and behavior.
