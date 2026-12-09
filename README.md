@@ -8,6 +8,8 @@ Download the Windows x64 MSI and run it. Setup shows the MIT license, lets you c
 
 The release page also has the original portable **Productivity Sidebar** executable. [Release notes and all downloads](https://github.com/atharvasheersh/LoomyNotes/releases/tag/v1.0.0)
 
+[LoomyNotes on SourceForge](https://sourceforge.net/projects/loomynotes/)
+
 ## Daily workflow
 
 1. Press **Alt + Space** to show or hide the sidebar. If the shortcut is already in use, LoomyNotes tries **Ctrl + Alt + L**. Open **?** to see the active shortcut and the quick guide.
