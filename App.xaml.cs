@@ -55,7 +55,7 @@ public partial class App : Application
                 return;
 
             args.Cancel = true;
-            Dispatcher.InvokeAsync(sidebar.Hide);
+            Dispatcher.InvokeAsync(sidebar.HideSidebar);
         };
 
         var menu = new Forms.ContextMenuStrip();

@@ -4,9 +4,9 @@ LoomyNotes is a Windows sidebar for daily priorities, quick notes, and sketches.
 
 ## Download
 
-Download the Windows x64 MSI and run it. Setup shows the MIT license, lets you choose an installation folder, and adds a Start menu shortcut. The installer includes the .NET runtime. [Download LoomyNotes for Windows](https://github.com/atharvasheersh/LoomyNotes/releases/download/v1.0.0/LoomyNotes-1.0.0-win-x64.msi)
+Download the Windows x64 MSI and run it. Setup shows the MIT license, lets you choose an installation folder, and adds a Start menu shortcut. The installer includes the .NET runtime. [Download LoomyNotes for Windows](https://github.com/atharvasheersh/LoomyNotes/releases/download/v1.0.1/LoomyNotes-1.0.1-win-x64.msi)
 
-The release page also has the original portable **Productivity Sidebar** executable. [Release notes and all downloads](https://github.com/atharvasheersh/LoomyNotes/releases/tag/v1.0.0)
+[Release notes and all downloads](https://github.com/atharvasheersh/LoomyNotes/releases) · [Changelog](CHANGELOG.md)
 
 [LoomyNotes on SourceForge](https://sourceforge.net/projects/loomynotes/)
 
@@ -17,6 +17,8 @@ The release page also has the original portable **Productivity Sidebar** executa
 3. Use **Attach image** to select a file, **Paste image** or **Ctrl+V** to use the clipboard, or **Draw → Use drawing** to attach a sketch. A note can contain text, one image, or both. **Save PNG** exports the attachment.
 4. Press **Enter** to save and close by default. **Shift + Enter** adds a line in Details, and **Ctrl + Enter** saves even when Enter-to-save is off. Use **Mark done** to complete a note or **Repeat Tomorrow** to copy it and its attachment to the next day.
 5. Open the gear for **Settings** to choose the Modern or Classic appearance, adjust the font or spell check, change the save folder, or open history. Click the avatar to edit your local profile.
+
+The sidebar hides while Chrome is fullscreen on the same monitor. It comes back when you leave fullscreen and keeps any open draft.
 
 ## Local storage
 
@@ -45,7 +47,7 @@ Run `artifacts\win-x64\LoomyNotes.exe`. Use `win-arm64` as the runtime identifie
 Run this from the repository root with the .NET 10 SDK installed.
 
 ```powershell
-.\installer\Build-Installer.ps1 -Version 1.0.0
+.\installer\Build-Installer.ps1
 ```
 
 The Windows x64 MSI is written to `artifacts\installer-win-x64`. Setup displays the MIT license and lets you choose the app’s installation folder. It defaults to `%LOCALAPPDATA%\Programs\LoomyNotes` for your Windows account and adds a Start menu shortcut. Uninstall through **Settings → Apps → Installed apps**. Manage note storage separately under **LoomyNotes → Settings → Save location**.

@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private readonly NoteStore _store;
     private readonly Func<DateOnly> _today;
     private readonly DispatcherTimer _dateTimer;
+    private readonly DispatcherTimer _fullscreenTimer;
     private readonly SlotView[] _slots;
     private NoteDay? _day;
     private int? _editingSlot;
@@ -96,12 +97,14 @@ public partial class MainWindow : Window
         _dateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _dateTimer.Tick += (_, _) => RefreshDate();
         _dateTimer.Start();
+        _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        _fullscreenTimer.Tick += (_, _) => UpdateFullscreenVisibility();
     }
 
     public void ShowSidebar()
     {
         RefreshDate();
-        if (!IsVisible)
+        if (!IsVisible && !_fullscreenTimer.IsEnabled)
         {
             _overviewOpen = false;
             _helpOpen = false;
@@ -110,14 +113,14 @@ public partial class MainWindow : Window
             _pointerInside = false;
             UpdatePanelVisibility();
             PositionSidebar();
-            Show();
         }
-        Activate();
+        _fullscreenTimer.Start();
+        UpdateFullscreenVisibility(activate: true);
     }
 
     public void ToggleSidebar()
     {
-        if (IsVisible)
+        if (_fullscreenTimer.IsEnabled)
             HideSidebar();
         else
             ShowSidebar();
@@ -167,6 +170,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _dateTimer.Stop();
+        _fullscreenTimer.Stop();
         StopWheelGlide();
         _glass?.Dispose();
         if (_hotKeyRegistered && _source is not null && !_source.IsDisposed)
@@ -809,8 +813,9 @@ public partial class MainWindow : Window
     private void OpenHistoryClick(object sender, RoutedEventArgs e) => OpenHistory();
     private void HideClick(object sender, RoutedEventArgs e) => HideSidebar();
 
-    private void HideSidebar()
+    internal void HideSidebar()
     {
+        _fullscreenTimer.Stop();
         Hide();
         _overviewOpen = false;
         _helpOpen = false;

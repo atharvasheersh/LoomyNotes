@@ -9,5 +9,6 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Sidebar.ico</ApplicationIcon>
     <Product>LoomyNotes</Product>
+    <Version>1.0.1</Version>
   </PropertyGroup>
 </Project>
